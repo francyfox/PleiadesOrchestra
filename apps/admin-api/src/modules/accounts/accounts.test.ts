@@ -12,6 +12,7 @@ describe("POST /api/user/register", () => {
 	test("creates an unverified customer and mails a verification link", async () => {
 		const t = testApp();
 		const response = await post(t, "/api/user/register", {
+			acceptPolicy: true,
 			email: EMAIL,
 			password: PASSWORD,
 			locale: "ru",
@@ -34,7 +35,11 @@ describe("POST /api/user/register", () => {
 
 	test("without SMTP (verification off) a new customer signs in right away", async () => {
 		const t = testApp({}, false);
-		await post(t, "/api/user/register", { email: EMAIL, password: PASSWORD });
+		await post(t, "/api/user/register", {
+			acceptPolicy: true,
+			email: EMAIL,
+			password: PASSWORD,
+		});
 		const login = await post(t, "/api/user/login", {
 			email: EMAIL,
 			password: PASSWORD,
@@ -45,6 +50,7 @@ describe("POST /api/user/register", () => {
 	test("a short password is weak_credentials with the minimum", async () => {
 		const t = testApp();
 		const response = await post(t, "/api/user/register", {
+			acceptPolicy: true,
 			email: EMAIL,
 			password: "short",
 		});
@@ -58,8 +64,13 @@ describe("POST /api/user/register", () => {
 
 	test("a taken email looks like success but changes nothing", async () => {
 		const t = testApp();
-		await post(t, "/api/user/register", { email: EMAIL, password: PASSWORD });
+		await post(t, "/api/user/register", {
+			acceptPolicy: true,
+			email: EMAIL,
+			password: PASSWORD,
+		});
 		const again = await post(t, "/api/user/register", {
+			acceptPolicy: true,
 			email: EMAIL,
 			password: "another-long-password",
 		});
@@ -80,6 +91,7 @@ describe("POST /api/user/register", () => {
 		const t = testApp();
 		await t.registerFirst("root@example.com");
 		await post(t, "/api/user/register", {
+			acceptPolicy: true,
 			email: "root@example.com",
 			password: PASSWORD,
 		});
@@ -88,9 +100,23 @@ describe("POST /api/user/register", () => {
 		expect(rows[0]?.level).toBe(0);
 	});
 
+	test("without the accepted policy nothing is registered", async () => {
+		const t = testApp();
+		for (const acceptPolicy of [undefined, false]) {
+			const response = await t.call("/api/user/register", {
+				method: "POST",
+				body: { email: EMAIL, password: PASSWORD, acceptPolicy },
+			});
+			expect(response.status).toBe(422);
+		}
+		expect(await t.db.query.user.findFirst()).toBeUndefined();
+		expect(t.mailer.sent).toHaveLength(0);
+	});
+
 	test("an unknown locale is rejected by the schema", async () => {
 		const t = testApp();
 		const response = await post(t, "/api/user/register", {
+			acceptPolicy: true,
 			email: EMAIL,
 			password: PASSWORD,
 			locale: "xx",
@@ -101,6 +127,7 @@ describe("POST /api/user/register", () => {
 	test("level can't be chosen in the body: the extra field is dropped", async () => {
 		const t = testApp();
 		await post(t, "/api/user/register", {
+			acceptPolicy: true,
 			email: EMAIL,
 			password: PASSWORD,
 			level: 0,
@@ -113,9 +140,14 @@ describe("email verification and login", () => {
 	test("signing up again with an unverified email sends a fresh link; a verified one gets nothing", async () => {
 		let clock = 1_000_000;
 		const t = testApp({ now: () => clock });
-		await post(t, "/api/user/register", { email: EMAIL, password: PASSWORD });
+		await post(t, "/api/user/register", {
+			acceptPolicy: true,
+			email: EMAIL,
+			password: PASSWORD,
+		});
 		clock += 61_000;
 		const again = await post(t, "/api/user/register", {
+			acceptPolicy: true,
 			email: EMAIL,
 			password: PASSWORD,
 		});
@@ -133,17 +165,29 @@ describe("email verification and login", () => {
 		);
 		expect(verify.status).toBe(302);
 		clock += 61_000;
-		await post(t, "/api/user/register", { email: EMAIL, password: PASSWORD });
+		await post(t, "/api/user/register", {
+			acceptPolicy: true,
+			email: EMAIL,
+			password: PASSWORD,
+		});
 		expect(t.mailer.sent).toHaveLength(2);
 	});
 
 	test("one verification mail a minute per address, whatever asks for it", async () => {
 		let clock = 1_000_000;
 		const t = testApp({ now: () => clock });
-		await post(t, "/api/user/register", { email: EMAIL, password: PASSWORD });
+		await post(t, "/api/user/register", {
+			acceptPolicy: true,
+			email: EMAIL,
+			password: PASSWORD,
+		});
 		await post(t, "/api/user/resend", { email: EMAIL });
 		await post(t, "/api/user/login", { email: EMAIL, password: PASSWORD });
-		await post(t, "/api/user/register", { email: EMAIL, password: PASSWORD });
+		await post(t, "/api/user/register", {
+			acceptPolicy: true,
+			email: EMAIL,
+			password: PASSWORD,
+		});
 		expect(t.mailer.sent).toHaveLength(1);
 
 		clock += 61_000;
@@ -156,7 +200,11 @@ describe("email verification and login", () => {
 	test("repeated sign-ins with an unverified email: always 403, one fresh link a minute", async () => {
 		let clock = 1_000_000;
 		const t = testApp({ now: () => clock });
-		await post(t, "/api/user/register", { email: EMAIL, password: PASSWORD });
+		await post(t, "/api/user/register", {
+			acceptPolicy: true,
+			email: EMAIL,
+			password: PASSWORD,
+		});
 		clock += 61_000;
 		for (let i = 0; i < 3; i++) {
 			const response = await post(t, "/api/user/login", {
@@ -195,7 +243,11 @@ describe("email verification and login", () => {
 	test("an unverified account can't sign in (403) until the link is opened", async () => {
 		let clock = 1_000_000;
 		const t = testApp({ now: () => clock });
-		await post(t, "/api/user/register", { email: EMAIL, password: PASSWORD });
+		await post(t, "/api/user/register", {
+			acceptPolicy: true,
+			email: EMAIL,
+			password: PASSWORD,
+		});
 		clock += 61_000;
 		const blocked = await post(t, "/api/user/login", {
 			email: EMAIL,

@@ -93,6 +93,22 @@ const authContent = {
 				kk: "Поштаны растау үшін сілтемесі бар хат жібереміз.",
 			}),
 			submit: t({ ru: "Зарегистрироваться", en: "Sign up", kk: "Тіркелу" }),
+			/** The sentence around the two links; Kazakh puts its verb last. */
+			accept: {
+				before: t({ ru: "Я принимаю", en: "I accept the", kk: "Мен" }),
+				terms: t({
+					ru: "условия использования",
+					en: "terms of use",
+					kk: "пайдалану шарттарын",
+				}),
+				and: t({ ru: "и", en: "and the", kk: "және" }),
+				privacy: t({
+					ru: "политику конфиденциальности",
+					en: "privacy policy",
+					kk: "құпиялылық саясатын",
+				}),
+				after: t({ ru: "", en: "", kk: "қабылдаймын" }),
+			},
 			sent: t({
 				ru: insert(
 					"Мы отправили ссылку для подтверждения на {{email}}. Проверьте почту: без ссылки войти не получится.",

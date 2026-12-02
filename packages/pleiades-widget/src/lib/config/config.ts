@@ -1,3 +1,5 @@
+import type { Lang } from "@/lib/i18n/i18n.ts";
+
 export type Position =
 	| "bottom-left"
 	| "bottom-right"
@@ -130,6 +132,44 @@ export function parseExamples(
 		.filter(Boolean)
 		.slice(0, 3);
 	return parsed.length === 0 || texts.length > 0 ? texts : undefined;
+}
+
+/**
+ * The footer's privacy link: the site's own `privacy-url`, else (no attribute,
+ * `null`) the Shalotts policy in the widget's language. An empty attribute
+ * turns the link off.
+ */
+export function privacyLink(
+	raw: string | null,
+	lang: Lang,
+	base: string,
+): string | undefined {
+	if (raw !== null) return parsePrivacyUrl(raw, base);
+	const prefix = lang === "en" ? "" : `/${lang}`;
+	return `https://pleiades.shalotts.site${prefix}/privacy/`;
+}
+
+/**
+ * The `privacy-url` attribute: the site owner's privacy policy, linked in the
+ * footer. Relative addresses resolve against the page; only `http(s)` is taken,
+ * so a `javascript:` address never becomes a link.
+ */
+export function parsePrivacyUrl(
+	raw: string | null | undefined,
+	base: string,
+): string | undefined {
+	const text = raw?.trim();
+	if (!text) return undefined;
+	try {
+		const url = new URL(text, base);
+		if (url.protocol === "https:" || url.protocol === "http:") return url.href;
+	} catch {
+		// Unparsable: warned below.
+	}
+	console.warn(
+		"[pleiades-widget] privacy-url must be an http(s) address; ignored",
+	);
+	return undefined;
 }
 
 /**

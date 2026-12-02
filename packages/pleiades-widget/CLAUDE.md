@@ -20,7 +20,7 @@ src/element.ts    # attributes → lib + ui
 
 Each component has its own directory: `<name>.model.ts` (pure logic + tests), `<name>.template.ts` (static HTML string with the component's own `x-data` scope), `<name>.motion.ts` (Web Animations API, only where it moves), `<name>.ts` (binds model + template via `defineComponent` from `component.ts`).
 
-Components: `launcher`, `header` (language picker: a native `<select>` laid transparently over the Lucide "languages" icon, so the listbox, keyboard, outside click and Escape are the platform's), `messages`, `error-line`, `composer`, `footer` (static, no model), `panel` (frame + slide). Components never share a model — `widget/widget.ts` assembles them, hands each its slice of chat state in `render(state)`, starts Alpine per widget with `Alpine.initTree(el)` (never `Alpine.start()` which would scan the host page).
+Components: `launcher`, `header` (language picker: a native `<select>` laid transparently over the Lucide "languages" icon, so the listbox, keyboard, outside click and Escape are the platform's), `messages`, `error-line`, `composer`, `footer` (credit line + privacy link: `privacyLink`, no attribute = Shalotts policy, empty = off, own address only `http(s)`), `panel` (frame + slide). Components never share a model — `widget/widget.ts` assembles them, hands each its slice of chat state in `render(state)`, starts Alpine per widget with `Alpine.initTree(el)` (never `Alpine.start()` which would scan the host page).
 
 Shared: `motion.ts` (`play`, `reduced`), `icons.ts`.
 

@@ -45,7 +45,11 @@ test("ProviderForm needs the id too", () => {
 });
 
 test("UserRegisterForm: email rule is the server isEmail, password has the server minimum", () => {
-	const ok = { email: "a@b", password: "x".repeat(MIN_PASSWORD) };
+	const ok = {
+		email: "a@b",
+		password: "x".repeat(MIN_PASSWORD),
+		acceptPolicy: true,
+	};
 	expect(Value.Check(UserRegisterForm, ok)).toBe(true);
 	for (const email of ["a@b", "a b@c", "ab", "a@@b"])
 		expect(Value.Check(UserRegisterForm, { ...ok, email })).toBe(
@@ -58,4 +62,12 @@ test("UserRegisterForm: email rule is the server isEmail, password has the serve
 		}),
 	).toBe(false);
 	expect(Value.Check(ResetForm, { token: "t", password: "short" })).toBe(false);
+});
+
+test("UserRegisterForm: the policy has to be accepted", () => {
+	const body = { email: "a@b", password: "x".repeat(MIN_PASSWORD) };
+	for (const acceptPolicy of [undefined, false, "on"])
+		expect(Value.Check(UserRegisterForm, { ...body, acceptPolicy })).toBe(
+			false,
+		);
 });

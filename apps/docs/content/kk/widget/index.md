@@ -163,6 +163,7 @@ installWebMcpPolyfill();
 | `mic-hotkey` | `mod+shift+space` | Панель ашық кезде диктовканы бастайды және тоқтатады. Формат бірдей. Бос мән өшіреді. |
 | `expose-tools-to` | жоқ | Терезелері осы беттің құралдарын `postMessage` арқылы тізімдей және іске қоса алатын origin-дердің үтірмен бөлінген тізімі (`https://a.example,https://b.example`). `*` және жарамсыз origin-дер еленбейді. [Құралдар](/docs/tools/#Tools-in-other-windows) бөлімін қараңыз. |
 | `examples` | кірістірілген үшеуі | Бірінші хабарламаға дейін көрсетілетін үш ұсынысқа дейін: жолдардың JSON-массиві, `'["Find a jacket","Where is my order?"]'`. `'[]'` оларды жасырады. Талданбайтын мән кірістірілгендерді сақтайды. |
+| `privacy-url` | Shalotts саясаты | Виджеттің төменгі жағындағы сілтемедегі құпиялылық саясаты: өзіңіздікін көрсетіңіз. Тек `http(s)`, толық немесе бетке қатысты; бос мән сілтемені алып тастайды, басқа мәндер оны консольдағы ескертумен алып тастайды. |
 | `open` | жоқ | Булев атрибут. Панель ашық күйде басталады. Сондай-ақ `open` property. |
 | `test-api` | жоқ | Булев атрибут. Браузерді автоматтандыру үшін `window.pleiadesChat.send(text)` функциясын да ашады. Әдепкіде өшірулі: өндірістік беттерде глобалды айнымалы жоқ. |
 
@@ -181,7 +182,7 @@ const chat = document.querySelector("pleiades-chat");
 | `chat.send(text)` | `text` мәтінін келуші теріп, «Жіберу» түймесін басқандай жібереді. Панельді ашады, беттің құрал шақыруларын орындайды және кезек аяқталғанда resolve болады. Ешқашан reject болмайды. |
 | `chat.resetSession()` | Сол келуші үшін жаңа сөйлесу: жаңа тред, бос панель, беттің құралдары қайта жарияланады. Ешқашан reject болмайды. |
 | `chat.getVisitorToken()` | Осы браузердің келуші токенімен resolve болады (қажет болса сессияны құрады), ал элемент бапталмаған кезде `undefined` қайтарады. Оны серверіңізге [`identify`](/docs/api/server/#Identify-a-visitor) үшін беріңіз. |
-| `chat.agentUrl`, `publishableKey`, `position`, `heading`, `greeting`, `placeholder`, `lang`, `customerContext`, `examples`, `hotkey`, `micHotkey`, `exposeToolsTo` | Атрибуттарды көрсететін property-лер (жолдар). `null` немесе `undefined` орнату атрибутты жояды. |
+| `chat.agentUrl`, `publishableKey`, `position`, `heading`, `greeting`, `placeholder`, `lang`, `customerContext`, `examples`, `hotkey`, `micHotkey`, `exposeToolsTo`, `privacyUrl` | Атрибуттарды көрсететін property-лер (жолдар). `null` немесе `undefined` орнату атрибутты жояды. |
 
 ### `send()`
 

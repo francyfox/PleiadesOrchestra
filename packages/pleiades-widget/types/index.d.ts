@@ -62,6 +62,12 @@ export interface PleiadesChatAttributes {
 	 * Unknown keys and non-text values are ignored.
 	 */
 	labels?: string;
+	/**
+	 * The site owner's privacy policy, linked in the widget's footer. An
+	 * `http(s)` address, absolute or relative to the page. Absent = the Shalotts
+	 * policy; empty = no link.
+	 */
+	"privacy-url"?: string;
 	/** Boolean attribute: the panel starts open. */
 	open?: boolean;
 	/**
@@ -99,6 +105,7 @@ export interface PleiadesChatElement extends HTMLElement {
 	hotkey: string;
 	micHotkey: string;
 	exposeToolsTo: string;
+	privacyUrl: string;
 	/** Reflects the `open` attribute. */
 	open: boolean;
 	toggle(): void;

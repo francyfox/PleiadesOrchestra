@@ -5,7 +5,7 @@ import type { Lang, Strings } from "@/lib/i18n/i18n.ts";
 import type { Dictation } from "@/lib/speech/speech.ts";
 import { createComposer } from "../composer/composer.ts";
 import { createErrorLine } from "../error-line/error-line.ts";
-import { footerTemplate } from "../footer/footer.template.ts";
+import { createFooter } from "../footer/footer.ts";
 import { createHeader } from "../header/header.ts";
 import { createLauncher } from "../launcher/launcher.ts";
 import { createMessages } from "../messages/messages.ts";
@@ -23,6 +23,8 @@ export interface WidgetOptions {
 	greeting: string;
 	placeholder: string;
 	maxChars: number;
+	/** The site owner's privacy policy for the footer; absent = no link. */
+	privacyUrl?: string;
 	onToggle: () => void;
 	onClose: () => void;
 	/** The visitor picked a language in the header. */
@@ -93,6 +95,7 @@ export function createWidget(options: WidgetOptions) {
 		onStop: options.onStop,
 		afterSend: () => part("[part=input]")?.focus(),
 	});
+	const footer = createFooter(s.privacy, options.privacyUrl);
 	const panel = createPanel(
 		{ heading: options.heading, onClose: options.onClose },
 		[
@@ -102,7 +105,7 @@ export function createWidget(options: WidgetOptions) {
 			notice.html,
 			progress.html,
 			composer.html,
-			footerTemplate(),
+			footer.html,
 		],
 	);
 

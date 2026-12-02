@@ -35,6 +35,19 @@ Recommended to use `develop` branch as a base to work on.
   `bun run test`
 - AI generated pull request without human interaction, review and supervision may result in close without further notice or ban from future contribution
 
+### Contributor terms
+
+PleiadesOrchestra is offered under the AGPL and also under a [commercial license](COMMERCIAL.md), so a contribution can be merged only if its author accepts these terms. Accept them by writing `I accept the contributor terms` in the pull request.
+
+By submitting a contribution (code, documentation or other material) you:
+
+1. confirm that you wrote it or otherwise have the right to submit it under these terms, including any permission your employer's rights require, and that you point out any part that is someone else's, with its license;
+2. grant Danil Golota a worldwide, perpetual, irrevocable, non-exclusive, royalty-free license, with the right to sublicense, to use, copy, modify, publish, distribute and license it under any terms, including commercial ones;
+3. grant, to Danil Golota and to everyone who receives the software, a worldwide, perpetual, irrevocable, royalty-free patent license for any of your patents the contribution necessarily infringes;
+4. keep your copyright. The contribution is also published under the license of the part of the repository it goes into.
+
+You provide the contribution as is, without warranties.
+
 ### Adding New Features
 
 - tag `francyfox (hellizart)`, provide reason

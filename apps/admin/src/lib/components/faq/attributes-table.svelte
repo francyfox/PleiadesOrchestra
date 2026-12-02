@@ -25,6 +25,7 @@
 			| "greeting"
 			| "placeholder"
 			| "lang"
+			| "privacyUrl"
 			| "open";
 	};
 
@@ -70,6 +71,12 @@
 			type: `"en" | "ru" | "kk"`,
 			default: { phrase: "pageLanguage" },
 			description: "lang",
+		},
+		{
+			name: "privacy-url",
+			type: "string",
+			default: { literal: "Shalotts" },
+			description: "privacyUrl",
 		},
 		{
 			name: "open",

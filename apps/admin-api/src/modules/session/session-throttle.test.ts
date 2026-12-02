@@ -155,7 +155,7 @@ describe("login brute-force protection", () => {
 		const attempt = () =>
 			t.call("/api/user/register", {
 				method: "POST",
-				body: { email: "a@x.io", password: "short" },
+				body: { acceptPolicy: true, email: "a@x.io", password: "short" },
 			});
 		expect((await attempt()).status).toBe(400);
 		expect((await attempt()).status).toBe(400);

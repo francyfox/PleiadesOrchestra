@@ -202,43 +202,8 @@ services:
 #      - alpha-orchestrator
 #    # Webhook mode: TELEGRAM_WEBHOOK_URL must be a public URL forwarded to port 3001.
 
-# Gemini web-API MCP server (apps/gemini-webapi-mcp, vendored + hardened).
-# Opt-in: `docker compose --profile gemini up -d gemini-mcp`. Holds a
-# whole-account Google session — use a separate Google account's cookies.
-# MCP endpoint: http://127.0.0.1:8765/mcp with `Authorization: Bearer
-# $GEMINI_MCP_API_KEY`; other services reach it as http://gemini-mcp:8000/mcp.
-#  gemini-mcp:
-#    build:
-#      context: .
-#      dockerfile: apps/gemini-webapi-mcp/Dockerfile
-#    profiles:
-#      - gemini
-#    environment:
-#      # `:-` not `:?` — a required-var error would break `docker compose up`
-#      # for every service even with this profile off; the server itself
-#      # refuses to start without MCP_API_KEY and to log in without GEMINI_PSID.
-#      GEMINI_PSID: ${GEMINI_PSID:-}
-#      GEMINI_PSIDTS: ${GEMINI_PSIDTS:-}
-#      MCP_API_KEY: ${GEMINI_MCP_API_KEY:-}
-#    ports:
-#      - "127.0.0.1:8765:8000"
-#    volumes:
-#      # Cookie cache (0700) + generated images.
-#      - gemini-mcp-state:/data
-#      # The only files the server may upload to Google — read-only.
-#      - ./data/gemini-mcp/files:/data/files:ro
-#    read_only: true
-#    tmpfs:
-#      - /tmp
-#    cap_drop:
-#      - ALL
-#    security_opt:
-#      - no-new-privileges:true
-#    restart: unless-stopped
-
 volumes:
   beta-text-models:
   delta-function-call-models:
   gamma-decision-models:
-#  gemini-mcp-state:
 #  turingdb-data:

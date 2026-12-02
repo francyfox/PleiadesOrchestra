@@ -49,6 +49,8 @@ export const UserRegistration = t.Composite([
 		locale: t.Optional(Locale),
 		/** IANA name; missing or invalid = "UTC". */
 		timeZone: t.Optional(t.String()),
+		/** Terms of use and privacy policy accepted. */
+		acceptPolicy: t.Literal(true),
 	}),
 ]);
 

@@ -6,6 +6,8 @@ import {
 	parseCustomerContext,
 	parseExamples,
 	parseLabels,
+	parsePrivacyUrl,
+	privacyLink,
 	resolveConfig,
 } from "@/lib/config/config.ts";
 
@@ -221,6 +223,72 @@ describe("parseCustomerContext", () => {
 		const error = spyOn(console, "error").mockImplementation(() => {});
 		expect(parseCustomerContext('{"address":{"street":"x"}}')).toBeUndefined();
 		error.mockRestore();
+	});
+});
+
+describe("parsePrivacyUrl", () => {
+	const base = "https://shop.example/catalog/item";
+
+	test("keeps an http(s) address and resolves a relative one against the page", () => {
+		expect(parsePrivacyUrl(" https://other.example/privacy ", base)).toBe(
+			"https://other.example/privacy",
+		);
+		expect(parsePrivacyUrl("/privacy", base)).toBe(
+			"https://shop.example/privacy",
+		);
+		expect(parsePrivacyUrl("http://shop.example/p", base)).toBe(
+			"http://shop.example/p",
+		);
+	});
+
+	test("absent or empty is no link, silently", () => {
+		const warn = spyOn(console, "warn").mockImplementation(() => {});
+		for (const raw of [undefined, null, "", "  "])
+			expect(parsePrivacyUrl(raw, base)).toBeUndefined();
+		expect(warn).not.toHaveBeenCalled();
+		warn.mockRestore();
+	});
+
+	test("a script or data address is refused with a warning", () => {
+		const warn = spyOn(console, "warn").mockImplementation(() => {});
+		for (const raw of [
+			"javascript:alert(1)",
+			" JavaScript:alert(1)",
+			"data:text/html,x",
+			"http://[",
+		])
+			expect(parsePrivacyUrl(raw, base)).toBeUndefined();
+		expect(warn).toHaveBeenCalledTimes(4);
+		warn.mockRestore();
+	});
+});
+
+describe("privacyLink", () => {
+	const base = "https://shop.example/";
+
+	test("without the attribute: the Shalotts policy in the widget's language", () => {
+		expect(privacyLink(null, "en", base)).toBe(
+			"https://pleiades.shalotts.site/privacy/",
+		);
+		expect(privacyLink(null, "ru", base)).toBe(
+			"https://pleiades.shalotts.site/ru/privacy/",
+		);
+		expect(privacyLink(null, "kk", base)).toBe(
+			"https://pleiades.shalotts.site/kk/privacy/",
+		);
+	});
+
+	test("the attribute replaces it; empty turns the link off", () => {
+		expect(privacyLink("/privacy", "ru", base)).toBe(
+			"https://shop.example/privacy",
+		);
+		expect(privacyLink("", "ru", base)).toBeUndefined();
+	});
+
+	test("a refused address gives no link, never someone else's policy", () => {
+		const warn = spyOn(console, "warn").mockImplementation(() => {});
+		expect(privacyLink("javascript:alert(1)", "en", base)).toBeUndefined();
+		warn.mockRestore();
 	});
 });
 

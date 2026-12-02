@@ -53,7 +53,7 @@ export function authErrorText(
  * success unless `onOk` is given (e.g. to navigate); `email` is the submitted
  * address, for "we sent a link to …". With `schema` the form is validated
  * first: nothing is sent on errors, `errors` holds one per field and an
- * `input` clears that field's. Call during component init.
+ * `input` clears that field's (`clearField` by name). Call during component init.
  */
 export function useAuthForm(
 	run: (form: FormData) => Promise<ActionResult>,
@@ -67,7 +67,11 @@ export function useAuthForm(
 	let errors = $state<Record<string, FieldError> | undefined>();
 
 	function clear(event: Event) {
-		const name = (event.target as HTMLInputElement).name;
+		clearField((event.target as HTMLInputElement).name);
+	}
+
+	/** For a control that sends no `input` event (the checkbox). */
+	function clearField(name: string) {
 		if (errors && name in errors) {
 			const { [name]: _, ...rest } = errors;
 			errors = Object.keys(rest).length ? rest : undefined;
@@ -101,6 +105,7 @@ export function useAuthForm(
 	return {
 		submit,
 		clear,
+		clearField,
 		get errors() {
 			return errors;
 		},
