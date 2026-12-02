@@ -310,7 +310,7 @@
     },
     "packages/pleiades-widget": {
       "name": "@shalotts/pleiades-widget",
-      "version": "0.6.0",
+      "version": "0.7.0",
       "devDependencies": {
         "@alpinejs/csp": "^3.17.4",
         "@repo/webmcp-polyfill": "workspace:*",

@@ -1,3 +1,24 @@
+# 0.15.10 - 2 Dec 2026
+
+Feature:
+
+- Widget 0.7.0: a privacy link in the panel footer and a `privacy-url` attribute for the site's own policy (`http(s)` only, absolute or relative to the page; an empty value removes the link; without the attribute it is the Shalotts policy in the widget's language). The footer and the `agent-url` error text say Shalotts.
+- Admin: sign-up requires accepting the terms of use and the privacy policy (a checkbox with links to both). **Breaking for API clients:** `POST /api/user/register` without `acceptPolicy: true` answers 422.
+- WordPress plugin 0.6.3: bundles widget 0.7.0, so the chat footer has the privacy link; tested with WordPress 7.2 RC4 and WooCommerce 11.3.1.
+
+Changed:
+
+- Commercial license (`COMMERCIAL-LICENSE.md`): it covers the releases published up to the purchase date, not later ones; it explicitly allows a Hosted Service and distribution inside a Licensee Product; the fee is not refundable except in the listed cases; parts with their own license (widget, polyfill, WordPress plugin) are outside it; the law and courts of Kazakhstan.
+- Landing: the WordPress button opens the plugin's WordPress.org page instead of downloading the zip. The plugin readme links a video; WordPress.org banners (en, ru, kk) and icons.
+
+Fixed:
+
+- Docs: the page no longer scrolls behind the prices dialog, native scrollbars and form controls follow the dark theme, and the landing video fits a phone's visible screen.
+
+Chore:
+
+- Docs SEO: JSON-LD (`SoftwareApplication`, `TechArticle`), sitemap `lastmod` from git, an explicit `Allow: /` in `robots.txt`.
+
 # 0.14.12 - 17 Nov 2026
 
 Changed:

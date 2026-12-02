@@ -3,9 +3,9 @@ Plugin URI: https://pleiades.shalotts.site/
 Contributors: francyfox
 Tags: chatbot, assistant, woocommerce, ai, chat
 Requires at least: 6.4
-Tested up to: 7.1
+Tested up to: 7.2
 Requires PHP: 7.4
-Stable tag: 0.6.2
+Stable tag: 0.6.3
 License: GPLv2 or later
 License URI: https://www.gnu.org/licenses/gpl-2.0.html
 
@@ -74,6 +74,10 @@ Please mention this service in your own site's privacy policy.
 5. Localization: choose the widget language and override its texts.
 
 == Changelog ==
+
+= 0.6.3 =
+* Tested with WordPress 7.2.
+* Bundled widget 0.7.0: a privacy link in the chat footer, to the Shalotts privacy policy in the widget's language.
 
 = 0.6.2 =
 * The chat footer and the widget's error text say Shalotts instead of Pleiades; internal code comments (@package) renamed.
