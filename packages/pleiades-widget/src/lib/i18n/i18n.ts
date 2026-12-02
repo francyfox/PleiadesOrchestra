@@ -32,6 +32,7 @@ export const strings = {
 		cancelled:
 			"Request cancelled. The action may already have happened — check the page.",
 		language: "Language",
+		privacy: "Privacy",
 		option: "Option {n}: {text}",
 		examples: [
 			"What can you help me with here?",
@@ -72,6 +73,7 @@ export const strings = {
 		cancelled:
 			"Запрос отменён. Действие могло уже выполниться — проверьте страницу.",
 		language: "Язык",
+		privacy: "Конфиденциальность",
 		option: "Вариант {n}: {text}",
 		examples: [
 			"С чем ты можешь помочь здесь?",
@@ -112,6 +114,7 @@ export const strings = {
 		cancelled:
 			"Сұрау тоқтатылды. Әрекет орындалып қойған болуы мүмкін — бетті тексеріңіз.",
 		language: "Тіл",
+		privacy: "Құпиялылық",
 		option: "{n}-нұсқа: {text}",
 		examples: [
 			"Мұнда қандай көмек бере аласың?",

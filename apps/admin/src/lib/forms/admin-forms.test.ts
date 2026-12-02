@@ -3,8 +3,9 @@ import {
 	CreateAdminInput,
 	CustomerBlockedIpForm,
 	TopUpForm,
+	UserRegisterForm,
 } from "admin-api/forms";
-import { adminOverrides } from "../actions.ts";
+import { adminOverrides, registerOverrides } from "../actions.ts";
 import { parseForm } from "./field-errors.ts";
 
 const form = (fields: Record<string, string>) => {
@@ -54,4 +55,19 @@ test("a customer's block needs a channel", () => {
 	).toMatchObject({
 		errors: { channelId: { code: "required" } },
 	});
+});
+
+test("registration needs the ticked policy box", () => {
+	const fields = { email: "a@b.c", password: "x".repeat(12) };
+	expect(parseForm(UserRegisterForm, form(fields), registerOverrides)).toEqual({
+		ok: false,
+		errors: { acceptPolicy: { code: "required" } },
+	});
+	expect(
+		parseForm(
+			UserRegisterForm,
+			form({ ...fields, acceptPolicy: "on" }),
+			registerOverrides,
+		),
+	).toEqual({ ok: true, body: { ...fields, acceptPolicy: true } });
 });

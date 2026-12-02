@@ -12,6 +12,7 @@ import {
 	parseCustomerContext,
 	parseExamples,
 	parseLabels,
+	privacyLink,
 	resolveConfig,
 } from "@/lib/config/config.ts";
 import {
@@ -58,6 +59,7 @@ const ATTRIBUTES = {
 	micHotkey: "mic-hotkey",
 	exposeToolsTo: "expose-tools-to",
 	testApi: "test-api",
+	privacyUrl: "privacy-url",
 } as const;
 
 type Prop = keyof typeof ATTRIBUTES;
@@ -85,6 +87,7 @@ export class PleiadesChat extends HTMLElement {
 	declare micHotkey: string;
 	declare exposeToolsTo: string;
 	declare testApi: string;
+	declare privacyUrl: string;
 
 	#root = this.attachShadow({ mode: "open" });
 	#chat?: Chat;
@@ -288,6 +291,11 @@ export class PleiadesChat extends HTMLElement {
 			s,
 			lang,
 			position: normalizePosition(attr("position")),
+			privacyUrl: privacyLink(
+				this.getAttribute(ATTRIBUTES.privacyUrl),
+				lang,
+				document.baseURI,
+			),
 			heading: attr("heading") || s.title,
 			greeting: attr("greeting") || s.hello,
 			placeholder: attr("placeholder") || s.ph,

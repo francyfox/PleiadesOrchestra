@@ -161,6 +161,7 @@ All configuration is through attributes. Changing one re-mounts the widget.
 | `mic-hotkey` | `mod+shift+space` | Starts and stops dictation while the panel is open. Same format. Empty turns it off. |
 | `expose-tools-to` | none | Comma-separated origins (`https://a.example,https://b.example`) whose windows may list and run this page's tools through `postMessage`. `*` and invalid origins are ignored. See [Tools](/docs/tools/#Tools-in-other-windows). |
 | `examples` | built-in three | Up to three suggestions shown until the first message: a JSON array of strings, `'["Find a jacket","Where is my order?"]'`. `'[]'` hides them. An unparsable value keeps the built-in ones. |
+| `privacy-url` | Shalotts policy | Privacy policy linked in the widget's footer: set your own. `http(s)` only, absolute or relative to the page; an empty value removes the link, anything else removes it with a console warning. |
 | `open` | absent | Boolean attribute. The panel starts open. Also the `open` property. |
 | `test-api` | absent | Boolean attribute. Also exposes `window.pleiadesChat.send(text)` for browser automation. Off by default: no global on production pages. |
 
@@ -179,7 +180,7 @@ const chat = document.querySelector("pleiades-chat");
 | `chat.send(text)` | Sends `text` as if a visitor typed it and pressed Send. Opens the panel, runs the page's tool calls, and resolves when the turn ends. Never rejects. |
 | `chat.resetSession()` | New conversation for the same visitor: a new thread, an empty panel, the page's tools announced again. Never rejects. |
 | `chat.getVisitorToken()` | Resolves to this browser's visitor token (creating the session if needed), or `undefined` while the element is not configured. Pass it to your server for [`identify`](/docs/api/server/#Identify-a-visitor). |
-| `chat.agentUrl`, `publishableKey`, `position`, `heading`, `greeting`, `placeholder`, `lang`, `customerContext`, `examples`, `hotkey`, `micHotkey`, `exposeToolsTo` | Properties mirroring the attributes (strings). Setting `null` or `undefined` removes the attribute. |
+| `chat.agentUrl`, `publishableKey`, `position`, `heading`, `greeting`, `placeholder`, `lang`, `customerContext`, `examples`, `hotkey`, `micHotkey`, `exposeToolsTo`, `privacyUrl` | Properties mirroring the attributes (strings). Setting `null` or `undefined` removes the attribute. |
 
 ### `send()`
 

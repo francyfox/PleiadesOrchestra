@@ -84,6 +84,11 @@ const faqContent = {
 						en: "Widget language; an unsupported one falls back to English.",
 						kk: "Виджет тілі; қолдау көрсетілмейтін тіл ағылшынға ауыстырылады.",
 					}),
+					privacyUrl: t({
+						ru: "Ваша политика конфиденциальности в подвале виджета. Без атрибута — политика Shalotts; пустое значение убирает ссылку.",
+						en: "Your privacy policy in the widget's footer. Without it, the Shalotts policy; an empty value removes the link.",
+						kk: "Виджеттің төменгі жағындағы құпиялылық саясатыңыз. Атрибутсыз — Shalotts саясаты; бос мән сілтемені алып тастайды.",
+					}),
 					open: t({
 						ru: "Панель открыта при загрузке. Есть и свойство el.open, и метод el.toggle().",
 						en: "The panel is open on load. Also the el.open property and the el.toggle() method.",

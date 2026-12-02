@@ -160,7 +160,7 @@ export function testApp(
 	async function signedUser(email = "user@example.com") {
 		await call("/api/user/register", {
 			method: "POST",
-			body: { email, password: PASSWORD },
+			body: { acceptPolicy: true, email, password: PASSWORD },
 		});
 		const link = mailer.sent.findLast((mail) => mail.to === email)?.link ?? "";
 		await app.handle(new Request(link.replace(ORIGIN, "http://localhost")));

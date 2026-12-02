@@ -7,7 +7,7 @@
 			"closed-product": "Build it into a closed-source product",
 			"no-publishing": "Run a modified version without publishing it",
 			"no-support": "No support included",
-			"perpetual": "Perpetual, covers all future versions"
+			"perpetual": "Perpetual for versions released by the purchase date; later ones not included"
 		},
 		"oneTime": "one time",
 		"terms": "license terms",

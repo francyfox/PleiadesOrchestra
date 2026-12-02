@@ -35,7 +35,12 @@ describe("POST /api/user/register time zone", () => {
 		] as const) {
 			await t.call("/api/user/register", {
 				method: "POST",
-				body: { email, password: "correct horse battery", timeZone },
+				body: {
+					acceptPolicy: true,
+					email,
+					password: "correct horse battery",
+					timeZone,
+				},
 			});
 		}
 		expect((await find("a@example.com"))?.timeZone).toBe("Asia/Almaty");

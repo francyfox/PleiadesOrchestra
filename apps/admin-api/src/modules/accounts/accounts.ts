@@ -97,7 +97,7 @@ export function accountsRoutes({
 				detail: {
 					summary: "Register a customer account",
 					description:
-						"Open. Sends a verification mail; the account can sign in after the link is opened. `weak_credentials` (400, with `min`). A taken email answers `{ ok: true }` like a new one (better-auth hides which emails exist) and changes nothing.",
+						"Open, but `acceptPolicy: true` (terms of use and privacy policy) is required. Sends a verification mail; the account can sign in after the link is opened. `weak_credentials` (400, with `min`). A taken email answers `{ ok: true }` like a new one (better-auth hides which emails exist) and changes nothing.",
 				},
 			},
 		)

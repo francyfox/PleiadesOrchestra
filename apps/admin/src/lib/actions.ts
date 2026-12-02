@@ -101,6 +101,12 @@ export const passwordAsTyped: FieldOverrides = {
 	password: (form) => String(form.get("password") ?? "") || undefined,
 };
 
+/** The box must be ticked: unticked is "required", not an invalid `false`. */
+export const registerOverrides: FieldOverrides = {
+	...passwordAsTyped,
+	acceptPolicy: (form) => form.has("acceptPolicy") || undefined,
+};
+
 /** Auth forms are validated by `useAuthForm` first (same cached parse); `invalidForm` only guards a skipped check. */
 export const authActions = {
 	/** Staff: the access token from the super admin. */
@@ -115,7 +121,7 @@ export const authActions = {
 		return startsSession(submitted(api().user.login.post(parsed.body)));
 	},
 	userRegister: (form: FormData) => {
-		const parsed = parseForm(UserRegisterForm, form, passwordAsTyped);
+		const parsed = parseForm(UserRegisterForm, form, registerOverrides);
 		if (!parsed.ok) return invalidForm();
 		return submitted(api().user.register.post(parsed.body));
 	},

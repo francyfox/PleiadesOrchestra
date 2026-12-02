@@ -15,7 +15,11 @@ describe("createAdminDirectory", () => {
 		const { db, call } = testApp();
 		await call("/api/user/register", {
 			method: "POST",
-			body: { email: "u@example.com", password: "correct-horse-battery" },
+			body: {
+				acceptPolicy: true,
+				email: "u@example.com",
+				password: "correct-horse-battery",
+			},
 		});
 		expect(await createAdminDirectory(db).hasAdmin()).toBe(false);
 	});

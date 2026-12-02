@@ -31,6 +31,8 @@ export const UserRegisterForm = Type.Object({
 	),
 	/** IANA name from the browser; missing or invalid = "UTC" server-side. */
 	timeZone: Type.Optional(Type.String()),
+	/** The ticked box: terms of use and privacy policy accepted. */
+	acceptPolicy: Type.Literal(true),
 });
 
 /** Password reset request, `POST /user/forgot`. */

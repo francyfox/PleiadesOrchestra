@@ -21,12 +21,6 @@ apps/benchmark/src/snake
   https://www.apache.org/licenses/LICENSE-2.0
   The files were rewritten in TypeScript and changed.
 
-apps/gemini-webapi-mcp
-  Vendored from AndyShaman/gemini-webapi-mcp (commit 69d2f52), with
-  security changes listed in that directory's README. Licensed under the
-  GNU Affero General Public License v3.0 or later; see
-  apps/gemini-webapi-mcp/LICENSE.
-
 --------------------------------------------------------------------------------
 Native components built into the Docker images
 --------------------------------------------------------------------------------

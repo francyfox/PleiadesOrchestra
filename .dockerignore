@@ -13,5 +13,3 @@ apps/alpha-orchestrator/configs/providers.toml
 **/.venv
 **/__pycache__
 **/.pytest_cache
-# pyproject.toml of the Gemini MCP server declares readme = "README.md".
-!apps/gemini-webapi-mcp/README.md

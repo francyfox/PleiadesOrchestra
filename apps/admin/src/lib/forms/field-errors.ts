@@ -29,7 +29,12 @@ const isText = (origin?: string) => origin === "string" || origin === "array";
 
 /** Missing, an empty string or an empty array is "required"; the rest keeps its limit. */
 export function toFieldError(issue: Issue, missing: boolean): FieldError {
-	if (issue.code === "invalid_type" && missing) return { code: "required" };
+	// `invalid_value` = a literal field (a box that must be ticked).
+	if (
+		(issue.code === "invalid_type" || issue.code === "invalid_value") &&
+		missing
+	)
+		return { code: "required" };
 	if (issue.code === "too_small") {
 		const limit = Number(issue.minimum);
 		if (isText(issue.origin))
