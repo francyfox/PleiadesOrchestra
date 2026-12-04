@@ -1,10 +1,6 @@
 {
-	"about": "about",
 	"benefits": "how it works",
 	"flow": "comparison",
-	"history": "history",
-	"label": "Page sections",
 	"platforms": "platforms",
-	"pricing": "pricing",
-	"security": "security"
+	"pricing": "pricing"
 }

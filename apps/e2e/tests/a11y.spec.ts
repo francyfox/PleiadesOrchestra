@@ -8,14 +8,7 @@ import { mockWidgetApi } from "./widget-api-mock";
  * The widget's orchestrator is mocked so the chat renders without a backend.
  */
 const SITE = "http://localhost:4311";
-const PAGES = [
-	"/",
-	"/ru/",
-	"/kk/",
-	"/playground/",
-	"/ru/playground/",
-	"/docs/intro/",
-];
+const PAGES = ["/playground/", "/ru/playground/", "/docs/intro/"];
 const VARIANTS = [
 	{ name: "light", colorScheme: "light", viewport: undefined },
 	// SveltePress defaults to "auto": the head script adds `.dark` from prefers-color-scheme.
@@ -63,8 +56,8 @@ for (const path of PAGES) {
 	}
 }
 
-// Keyboard: the paths a Tab/arrow/Escape user takes through the landing and the theme's header.
-test.describe("keyboard on /ru/", () => {
+// Keyboard: the paths a Tab/arrow/Escape user takes through the theme's header.
+test.describe("keyboard on /ru/docs/intro/", () => {
 	test.beforeEach(async ({ page }) => {
 		await mockWidgetApi(page);
 		await page.emulateMedia({ reducedMotion: "reduce" });
@@ -73,47 +66,11 @@ test.describe("keyboard on /ru/", () => {
 	test("the first Tab lands on the skip link, Enter moves focus into <main>", async ({
 		page,
 	}) => {
-		await page.goto(`${SITE}/ru/`);
+		await page.goto(`${SITE}/ru/docs/intro/`);
 		await page.keyboard.press("Tab");
 		await expect(page.locator(".skip-link")).toBeFocused();
 		await page.keyboard.press("Enter");
 		await expect(page.locator("main#main")).toBeFocused();
-	});
-
-	test("nothing inside the flow graph is focusable", async ({ page }) => {
-		await page.goto(`${SITE}/ru/`);
-		await expect(
-			page.locator(".svelte-flow .svelte-flow__node").first(),
-		).toBeAttached();
-		await expect(
-			page.locator(".svelte-flow .svelte-flow__edge").first(),
-		).toBeAttached();
-		const focusable = await page
-			.locator(".svelte-flow")
-			.evaluate(
-				(el) =>
-					el.querySelectorAll(
-						'a[href], button, input, select, textarea, [tabindex]:not([tabindex="-1"])',
-					).length,
-			);
-		expect(focusable).toBe(0);
-	});
-
-	test("ArrowRight moves focus and selection on the flow and code tabs", async ({
-		page,
-	}) => {
-		await page.goto(`${SITE}/ru/`);
-		for (const tabs of [
-			page.locator('[id^="flow-tab-"]'),
-			page.locator('[id^="benefit-tab-"]'),
-		]) {
-			await tabs.first().focus();
-			await page.keyboard.press("ArrowRight");
-			await expect(tabs.nth(1)).toBeFocused();
-			await expect(tabs.nth(1)).toHaveAttribute("aria-selected", "true");
-			await expect(tabs.nth(1)).toHaveAttribute("tabindex", "0");
-			await expect(tabs.first()).toHaveAttribute("tabindex", "-1");
-		}
 	});
 
 	test("Enter on the dark-mode toggle flips .dark on <html>", async ({
@@ -121,7 +78,7 @@ test.describe("keyboard on /ru/", () => {
 	}) => {
 		// "auto" on a dark system: the theme's next mode is light.
 		await page.emulateMedia({ colorScheme: "dark", reducedMotion: "reduce" });
-		await page.goto(`${SITE}/ru/`);
+		await page.goto(`${SITE}/ru/docs/intro/`);
 		await expect(page.locator("html")).toHaveClass(/\bdark\b/);
 		await page.locator(".toggle[role=button]").focus();
 		await page.keyboard.press("Enter");
@@ -132,7 +89,7 @@ test.describe("keyboard on /ru/", () => {
 		page,
 	}) => {
 		await page.setViewportSize({ width: 390, height: 844 });
-		await page.goto(`${SITE}/ru/`);
+		await page.goto(`${SITE}/ru/docs/intro/`);
 		const trigger = page.locator(".nav-trigger");
 		await trigger.focus();
 		await page.keyboard.press("Enter");

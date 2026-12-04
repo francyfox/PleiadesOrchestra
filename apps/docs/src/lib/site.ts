@@ -1,4 +1,6 @@
 // PleiadesOrchestra site constants.
+import { type Locale, localizeHref } from "./i18n.ts";
+
 export const SITE = {
 	title: "PleiadesOrchestra",
 	description:
@@ -6,6 +8,10 @@ export const SITE = {
 };
 /** Public origin: OpenGraph/Twitter need absolute URLs (`og:url`, `og:image`). */
 export const SITE_URL = "https://pleiades.shalotts.site";
+/** The product's landing is the home page of shalotts.site. */
+export const HOME_ORIGIN = "https://shalotts.site";
+export const homeUrl = (locale: Locale) =>
+	`${HOME_ORIGIN}${localizeHref("/", locale)}`;
 /** 1200×630 share card (static/og.jpg): the logo, the name and the tagline. */
 export const OG_IMAGE = { url: `${SITE_URL}/og.jpg`, width: 1200, height: 630 };
 

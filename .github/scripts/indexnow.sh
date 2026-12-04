@@ -8,9 +8,9 @@ BUILD=apps/docs/build
 KEY=$(ls "$BUILD"/*.txt 2>/dev/null | grep -E '/[0-9a-f]{32}\.txt$' | head -1 | xargs -r basename | sed 's/\.txt$//')
 [ -n "$KEY" ] || { echo "no IndexNow key file in $BUILD/"; exit 0; }
 
-want=$(sha256sum "$BUILD/index.html" | cut -d' ' -f1)
+want=$(sha256sum "$BUILD/docs/intro/index.html" | cut -d' ' -f1)
 for _ in $(seq 1 30); do
-  have=$(curl -fsS "https://$HOST/" 2>/dev/null | sha256sum | cut -d' ' -f1)
+  have=$(curl -fsS "https://$HOST/docs/intro/" 2>/dev/null | sha256sum | cut -d' ' -f1)
   [ "$have" = "$want" ] && break
   sleep 10
 done
