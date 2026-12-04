@@ -107,13 +107,11 @@
 	/* r chip: blue-ish via --accent-2 (teal), auto-adapts to light/dark theme */
 	.chip-r {
 		background: color-mix(in srgb, var(--accent-2) 12%, transparent);
-		color: var(--accent-2);
 	}
 
 	/* r/w chip: amber-ish via --accent, auto-adapts to light/dark theme */
 	.chip-rw {
 		background: color-mix(in srgb, var(--accent) 12%, transparent);
-		color: var(--accent);
 	}
 
 	.tool-desc {

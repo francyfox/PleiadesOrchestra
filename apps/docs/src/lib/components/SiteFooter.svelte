@@ -6,6 +6,7 @@
 		landingContent,
 	} from "#lib/landing/content.js";
 	import {
+		homeUrl,
 		PLEIADES_CONTACT,
 		PLEIADES_PANEL_LOGIN_URL,
 		PLEIADES_REPO_URL,
@@ -19,7 +20,7 @@
 	let locale = $derived(localeFromPath(page.url.pathname));
 	let content = $derived(landingContent(locale));
 	let t = $derived(content.footer);
-	let home = $derived(localizeHref("/", locale));
+	let home = $derived(homeUrl(locale));
 </script>
 
 <footer class="site-footer" class:docs>
@@ -50,7 +51,7 @@
 				<!-- English-only pages: no locale prefix. -->
 				<li><a href="/docs/changelog/overview/">{t.changelog}</a></li>
 				<li><a href="/docs/benchmarks/overview/">{t.benchmarks}</a></li>
-				<li><a href="{home}llms.txt" rel="external">{t.llms}</a></li>
+				<li><a href="{localizeHref('/', locale)}llms.txt" rel="external">{t.llms}</a></li>
 				<li><a href={PLEIADES_TERMS_URL}>{t.license}</a></li>
 				<li><a href="mailto:{PLEIADES_CONTACT}">{t.contact}</a></li>
 			</ul>

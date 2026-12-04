@@ -38,6 +38,16 @@ const PATCHES: Record<string, [string, string][]> = {
 	// the theme names them by aria-label, so a "new tab" hint could not be added.
 	"/components/NavItem.svelte": [
 		["    {...external ? { target: '_blank' } : {}}\n", ""],
+		// The logo (`brand`) leads to the home page, which lives on shalotts.site. Patched here:
+		// the theme's own transform needs Logo.svelte's `<NavItem to="/" …>` line untouched.
+		[
+			"  import { getPathFromBase } from './utils'\n",
+			`  import { getPathFromBase } from './utils'\n  import { localeFromPath } from '${site("../src/lib/i18n.ts")}'\n  import { homeUrl } from '${site("../src/lib/site.ts")}'\n`,
+		],
+		[
+			"href={external ? to : getPathFromBase(resolvedTo)}",
+			"href={brand ? homeUrl(localeFromPath(page.url.pathname)) : external ? to : getPathFromBase(resolvedTo)}",
+		],
 	],
 	// Icon-only buttons that open/close the docs sidebar on phones have no name.
 	"/components/MobileSubNav.svelte": [

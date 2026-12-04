@@ -63,6 +63,16 @@ test("live code blocks use the light highlighter theme on the light theme", asyn
 	expect(patched).toContain("light: themeOptions.highlighter.themeLight");
 });
 
+test("the logo leads to the home page on shalotts.site", async () => {
+	const patched = patchThemeMarkup(
+		await Bun.file(`${dist}components/NavItem.svelte`).text(),
+		"/components/NavItem.svelte",
+	);
+	expect(patched).toContain(
+		"href={brand ? homeUrl(localeFromPath(page.url.pathname)) :",
+	);
+});
+
 test("camelCase SVG attributes become kebab-case", () => {
 	expect(
 		patchThemeMarkup(

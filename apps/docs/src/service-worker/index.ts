@@ -1,13 +1,12 @@
-// PWA for the landing and the docs only (`pwaRoute`): the playground, its demos and the CMS
+// PWA for the docs only (`pwaRoute`): the playground, its demos and the CMS
 // are never answered from here. SvelteKit registers this file itself.
 
 import { PWA_ASSETS, pwaRoute } from "#lib/pwa.js";
 import { version } from "$app/env";
-import { immutable, prerendered } from "$app/manifest";
+import { immutable } from "$app/manifest";
 import { self } from "$app/service-worker";
 
 const CACHE = `pleiades-${version}`;
-const LANDINGS = ["/", "/ru/", "/kk/"];
 // The shell only: entry modules and stylesheets (all of `immutable` is ~13 MB); other
 // hashed files are cached on first use.
 const SHELL = [
@@ -15,10 +14,6 @@ const SHELL = [
 		.map(({ path }) => `/${path}`)
 		.filter((path) => path.includes("/entry/") || path.endsWith(".css")),
 	...PWA_ASSETS,
-	// Manifest paths are base-relative without a leading slash ("" is the home page).
-	...prerendered
-		.map(({ path }) => `/${path}`)
-		.filter((path) => LANDINGS.includes(path)),
 ];
 
 self.addEventListener("install", (event) => {

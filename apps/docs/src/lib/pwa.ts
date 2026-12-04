@@ -13,7 +13,7 @@ export const PWA_ASSETS = [
 const LOCALE_PREFIX = new RegExp(`^/(${LOCALES.join("|")})(?=/)`);
 
 /**
- * What the service worker does with a same-origin path: `page` (landing or docs,
+ * What the service worker does with a same-origin path: `page` (docs,
  * network first, cached for offline), `immutable` (hashed app files, cache first),
  * `asset` (the shell's icons), or `null` = not ours (playground, demos, CMS, media,
  * agent files), left to the network untouched.
@@ -25,5 +25,5 @@ export function pwaRoute(
 	if (PWA_ASSETS.includes(pathname)) return "asset";
 	if (!pathname.endsWith("/")) return null;
 	const path = pathname.replace(LOCALE_PREFIX, "");
-	return path === "/" || path.startsWith("/docs/") ? "page" : null;
+	return path.startsWith("/docs/") ? "page" : null;
 }
