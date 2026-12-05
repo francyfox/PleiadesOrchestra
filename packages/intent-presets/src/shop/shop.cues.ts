@@ -78,7 +78,7 @@ export function composeCues(languages: LanguageCues[]) {
 	}));
 
 	return {
-		/** The intent the message's own words point to, or `undefined` when no rule claims it (then Laya decides). */
+		/** The intent the message's own words point to, or `undefined` when no rule claims it (then the decision model decides). */
 		intentFromCues(message: string): string | undefined {
 			for (const { intent, rules } of bySlot) {
 				for (const { language, regex } of rules) {

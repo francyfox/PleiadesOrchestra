@@ -47,10 +47,10 @@ const DEFAULT_THRESHOLD = 0.5;
 const DESCRIPTION_CHARS = 90;
 /** The last round has few options, so it can afford most of a description. */
 const FINAL_DESCRIPTION_CHARS = 200;
-/** Tools per group; `chat` and `other` make it 10, Laya's calibrated size. */
+/** Tools per group; `chat` and `other` make it 10, one round. */
 const GROUP_OPTIONS = 8;
 
-/** First sentence, short: Laya shares one 192-token budget between all options of a round. */
+/** First sentence, short: a small decision model shares one 192-token budget between all options of a round. */
 function brief(description: string | undefined): string {
 	return cut(
 		(description ?? "").split(/(?<=[.!?])\s/)[0] ?? "",
@@ -71,7 +71,7 @@ const nameWords = (name: string): string =>
 
 /**
  * What the model reads for a tool in a group. The name alone beat name +
- * description on Laya: «find sneakers» chose `get_current_product`
+ * description on the first decision model: «find sneakers» chose `get_current_product`
  * (description: «the product on the page») over `search_products` with
  * descriptions (6/8 vs 5/8 on the WooCommerce demo). A name of one word says
  * too little, so it keeps the description.

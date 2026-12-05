@@ -24,7 +24,7 @@ The orchestrator never sees the site's code or database, only tool names, schema
 | --- | --- |
 | `alpha-orchestrator` | HTTP service. Holds channels, visitors, threads and history (SQLite), runs the GOAP planner and streams replies. The widget API and the server API are documented here. |
 | `beta-text` | A small model service for replies. Writes the conversational answer. |
-| `gamma-decision` (Laya) | Typed-decision sidecar. Answers choice and score questions with calibrated probabilities; never writes text. Used for intent classification and for choosing among a tool's options. |
+| `gamma-decision` | Not a bundled service: the slot of a typed-decision model (a `/v1/systemone` server or a hosted `/decisions` API) that answers choice and score questions with probabilities. Used for intent classification and for choosing among a tool's options; while it has no model, `delta-function-call` answers them. |
 | `delta-function-call` | A small model service that fills the JSON arguments of a tool call from the visitor's message and the tool's schema. |
 | alpha-understand | Not a separate service: one call of a language model from `alpha-orchestrator` per message. It writes the message in English, splits it into tasks and marks how many of each product; the decision and function-call models read English only. |
 
@@ -32,7 +32,7 @@ Each model service can run on the same machine or elsewhere; `alpha-orchestrator
 
 ## Install
 
-On a Linux or macOS server with `curl`, one command installs Docker if it is missing, generates the API keys and starts the stack (orchestrator and admin API) as one container, `ghcr.io/francyfox/pleiades`. The models are not part of it: they run on another machine, and you pass their addresses and keys as environment variables (`LLM_BASE_URL`, `LLM_API_KEY`, `FUNCTION_CALL_BASE_URL`, `FUNCTION_CALL_API_KEY`, `LAYA_API_BASE_URL`, `LAYA_API_KEY`) or edit `.env` afterwards:
+On a Linux or macOS server with `curl`, one command installs Docker if it is missing, generates the API keys and starts the stack (orchestrator and admin API) as one container, `ghcr.io/francyfox/pleiades`. The models are not part of it: they run on another machine, and you pass their addresses and keys as environment variables (`LLM_BASE_URL`, `LLM_API_KEY`, `FUNCTION_CALL_BASE_URL`, `FUNCTION_CALL_API_KEY`, `DECISION_BASE_URL`, `DECISION_API_KEY`) or edit `.env` afterwards:
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/francyfox/PleiadesOrchestra/master/scripts/install.sh | bash

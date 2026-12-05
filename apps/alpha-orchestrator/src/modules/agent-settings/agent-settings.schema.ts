@@ -74,7 +74,7 @@ export const Provider = t.Object({
 	id: t.String(),
 	name: t.String(),
 	baseUrl: t.String(),
-	/** Where its decision models are asked (Laya root, or an OpenRouter-style `/decisions` URL); default `baseUrl`. */
+	/** Where its decision models are asked (a systemone root, or an OpenRouter-style `/decisions` URL); default `baseUrl`. */
 	decisionsUrl: t.Optional(t.String()),
 	apiKey: t.String(),
 	models: t.Array(ProviderModel),

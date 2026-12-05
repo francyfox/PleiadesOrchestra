@@ -42,7 +42,7 @@ describe("createIntentModel", () => {
 		expect(hit?.confidence).toBeGreaterThan(0.8);
 	});
 
-	test("words it has never seen give no answer (Laya is asked instead)", () => {
+	test("words it has never seen give no answer (the decision model is asked instead)", () => {
 		expect(model.classify("zxqv wibble")).toBeUndefined();
 	});
 

@@ -22,7 +22,7 @@ import type { CaseRun, Contender } from "./efficiency.types.ts";
 import { renderReport } from "./efficiency.view.ts";
 
 // Beta alone (its model + the shop's tools, a plain agent loop) against the
-// orchestrator with beta (GOAP, Laya, delta), on the same seeded mock shop
+// orchestrator with beta (GOAP, delta), on the same seeded mock shop
 // (efficiency.shop.ts) and the same cases: success, time, steps, tokens, cost.
 //
 //   bun efficiency [--runs N] [--seed N] [--price-in X --price-out Y] [--max-steps N]

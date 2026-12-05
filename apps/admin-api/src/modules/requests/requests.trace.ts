@@ -94,6 +94,10 @@ function usageOf(calls: Details["llmCalls"]) {
  * used, and `usageMetadata` is the token sum of the model calls of that run
  * (left out when none reported tokens). The tool answer is the copy the
  * orchestrator kept in the world state, so long answers arrive cut short.
+ *
+ * What the format has no field for (intent, plan events, every model call) goes
+ * as JSON into a `thought` part that opens each response: standard Gemini, so
+ * readers of the format take it for reasoning, never for the reply.
  */
 export function buildWebMcpTrace(details: Details, tools: Tool[]): unknown[] {
 	const { request, runs, llmCalls } = details;
@@ -113,7 +117,28 @@ export function buildWebMcpTrace(details: Details, tools: Tool[]): unknown[] {
 		? `${TRACE_MODEL_VERSION} (${models.join(", ")})`
 		: TRACE_MODEL_VERSION;
 
-	const response = (parts: unknown[], runId: string | null) => {
+	let sent = 0;
+	let opened = false;
+	/** Everything not exported yet, up to the run at `end`; the first one also takes the request and the calls of no run. */
+	const thoughtUpTo = (end: number) => {
+		const fresh = runs.slice(sent, end + 1);
+		const ids = new Set<string | null>(fresh.map((run) => run.id));
+		if (!opened) ids.add(null);
+		const data = {
+			...(opened ? {} : { request }),
+			runs: fresh,
+			llmCalls: llmCalls.filter((call) => ids.has(call.planRunId)),
+		};
+		sent = Math.max(sent, end + 1);
+		opened = true;
+		return { text: JSON.stringify(data), thought: true };
+	};
+
+	const response = (parts: unknown[], index: number) => {
+		const run = runs[index];
+		const runId = run?.id;
+		const thought =
+			!opened || sent <= index ? [thoughtUpTo(index)] : ([] as unknown[]);
 		const usageMetadata = runId
 			? usageOf(llmCalls.filter((call) => call.planRunId === runId))
 			: undefined;
@@ -121,12 +146,18 @@ export function buildWebMcpTrace(details: Details, tools: Tool[]): unknown[] {
 			response: {
 				candidates: [
 					{
-						content: { role: "model", parts },
+						content: { role: "model", parts: [...thought, ...parts] },
 						finishReason: "STOP",
 						index: 0,
 					},
 				],
 				modelVersion,
+				...(run
+					? {
+							responseId: run.id,
+							createTime: new Date(run.createdAt).toISOString(),
+						}
+					: {}),
 				...(usageMetadata ? { usageMetadata } : {}),
 			},
 		};
@@ -148,7 +179,7 @@ export function buildWebMcpTrace(details: Details, tools: Tool[]): unknown[] {
 						id: `call_${++id}`,
 					},
 				})),
-				run.id,
+				index,
 			),
 		);
 		const next = runs[index + 1];
@@ -166,8 +197,11 @@ export function buildWebMcpTrace(details: Details, tools: Tool[]): unknown[] {
 			},
 		});
 	});
-	if (request.reply)
-		trace.push(response([{ text: request.reply }], runs.at(-1)?.id ?? null));
+	// A run that failed or still runs after the last tool call has no reply, but its data still goes out.
+	if (request.reply || sent < runs.length || !opened)
+		trace.push(
+			response(request.reply ? [{ text: request.reply }] : [], runs.length - 1),
+		);
 	return trace;
 }
 

@@ -77,8 +77,8 @@ const choice = (value: string): DecisionAnswer => ({
 	probabilities: { [value]: 1 },
 });
 
-/** Laya stand-in: classifies tools by name, the message as "addToCart", the store as Penny Pantry. */
-function fakeLaya(
+/** The decision model stand-in: classifies tools by name, the message as "addToCart", the store as Penny Pantry. */
+function fakeModel(
 	messageIntent = "addToCart",
 	store = "Greenleaf Market",
 ): DecisionAgent {
@@ -123,18 +123,21 @@ function waitingTool(result: { waiting?: { payload: unknown } }) {
 
 /** Runs the whole turn, answering every `tool_call` like the widget would. */
 async function runTurn(
-	laya: DecisionAgent,
+	decider: DecisionAgent,
 	replyJson: string,
 	message: string,
 	extraState: WorldState = {},
 ) {
 	const toolActions = await createWebMcpActions({
 		tools: TOOLS,
-		decisionAgent: laya,
+		decisionAgent: decider,
 	});
 	const parse = createProductRequestAction({ agent: fakeAgent(replyJson) });
 	const actions: GoapAction[] = pruneUnproducibleFacts([...toolActions, parse]);
-	const intent = await classifyMessageIntent({ decisionAgent: laya }, message);
+	const intent = await classifyMessageIntent(
+		{ decisionAgent: decider },
+		message,
+	);
 	const goal = goalForIntent(intent, {}, actions);
 
 	let state: WorldState = {
@@ -178,7 +181,7 @@ async function runTurn(
 describe("«купи 1 сыр»: выбрать магазин → найти товар → добавить в корзину", () => {
 	test("calls the three tools in that order with arguments taken from the message and the search result", async () => {
 		const { calls, succeeded, state } = await runTurn(
-			fakeLaya(),
+			fakeModel(),
 			'{"query":"cheese","quantity":1}',
 			"купи 1 сыр",
 		);
@@ -198,9 +201,9 @@ describe("«купи 1 сыр»: выбрать магазин → найти т
 		expect(state.inCart).toBe(true);
 	});
 
-	test("the store comes from Laya's choice among the tool's own enum values", async () => {
+	test("the store comes from the decision model's choice among the tool's own enum values", async () => {
 		const { calls } = await runTurn(
-			fakeLaya("addToCart", "Penny Pantry"),
+			fakeModel("addToCart", "Penny Pantry"),
 			'{"query":"cheese","quantity":2}',
 			"купи 2 сыра подешевле",
 		);
@@ -211,10 +214,10 @@ describe("«купи 1 сыр»: выбрать магазин → найти т
 	});
 
 	test("an already open store is not chosen again", async () => {
-		const laya = fakeLaya();
+		const decider = fakeModel();
 		const toolActions = await createWebMcpActions({
 			tools: TOOLS,
-			decisionAgent: laya,
+			decisionAgent: decider,
 		});
 		const parse = createProductRequestAction({
 			agent: fakeAgent('{"query":"cheese","quantity":1}'),
@@ -235,11 +238,11 @@ describe("«купи 1 сыр»: выбрать магазин → найти т
 	});
 
 	test("with no store tool on the site, the store step simply disappears from the plan", async () => {
-		const laya = fakeLaya();
+		const decider = fakeModel();
 		const tools = TOOLS.filter((tool) => tool.name !== "choose_store");
 		const toolActions = await createWebMcpActions({
 			tools,
-			decisionAgent: laya,
+			decisionAgent: decider,
 		});
 		const parse = createProductRequestAction({
 			agent: fakeAgent('{"query":"cheese","quantity":1}'),
@@ -255,10 +258,10 @@ describe("«купи 1 сыр»: выбрать магазин → найти т
 	});
 
 	test("a search with nothing in stock ends the run instead of looping through replans", async () => {
-		const laya = fakeLaya();
+		const decider = fakeModel();
 		const toolActions = await createWebMcpActions({
 			tools: TOOLS,
-			decisionAgent: laya,
+			decisionAgent: decider,
 		});
 		const parse = createProductRequestAction({
 			agent: fakeAgent('{"query":"cheese","quantity":1}'),
@@ -299,10 +302,10 @@ describe("«купи 1 сыр»: выбрать магазин → найти т
 
 describe("search answers in a format the parser doesn't know", () => {
 	test("the search query stands in for the product, and the site resolves the name", async () => {
-		const laya = fakeLaya();
+		const decider = fakeModel();
 		const toolActions = await createWebMcpActions({
 			tools: TOOLS,
-			decisionAgent: laya,
+			decisionAgent: decider,
 		});
 		const parse = createProductRequestAction({
 			agent: fakeAgent('{"query":"cheese","quantity":1}'),
@@ -323,7 +326,7 @@ describe("search answers in a format the parser doesn't know", () => {
 describe("the flow, told to the user", () => {
 	test("each step is announced in Russian by default, with what was found", async () => {
 		const { steps } = await runTurn(
-			fakeLaya(),
+			fakeModel(),
 			'{"query":"cheese","quantity":1}',
 			"купи 1 сыр",
 		);
@@ -344,7 +347,7 @@ describe("the flow, told to the user", () => {
 
 	test("an English page gets English text", async () => {
 		const { steps } = await runTurn(
-			fakeLaya(),
+			fakeModel(),
 			'{"query":"cheese","quantity":2}',
 			"buy 2 cheese",
 			{ "page:lang": "en" },
@@ -355,10 +358,10 @@ describe("the flow, told to the user", () => {
 	});
 
 	test("a search with no hits is reported as failed, saying what was looked for", async () => {
-		const laya = fakeLaya();
+		const decider = fakeModel();
 		const toolActions = await createWebMcpActions({
 			tools: TOOLS,
-			decisionAgent: laya,
+			decisionAgent: decider,
 		});
 		const parse = createProductRequestAction({
 			agent: fakeAgent('{"query":"cheese","quantity":1}'),
@@ -391,7 +394,7 @@ describe("the flow, told to the user", () => {
 	});
 
 	test("a navigation to the page the visitor is already on says so", async () => {
-		const laya = fakeLaya();
+		const decider = fakeModel();
 		const [action] = await createWebMcpActions({
 			tools: [
 				{
@@ -403,7 +406,7 @@ describe("the flow, told to the user", () => {
 				decide: async () => ({ intent: choice("navigate") }),
 			},
 		});
-		void laya;
+		void decider;
 		const state: WorldState = {
 			path: "/cart",
 			"page:path": "/ru/cart?utm_source=x",
@@ -477,7 +480,7 @@ async function runHardware(
 		search_products: "search",
 		add_to_cart: "addToCart",
 	};
-	const laya: DecisionAgent = {
+	const decider: DecisionAgent = {
 		async decide(state, questions) {
 			const s = state as { name?: string };
 			return Object.fromEntries(
@@ -488,7 +491,10 @@ async function runHardware(
 			);
 		},
 	};
-	const toolActions = await createWebMcpActions({ tools, decisionAgent: laya });
+	const toolActions = await createWebMcpActions({
+		tools,
+		decisionAgent: decider,
+	});
 	const parse = createProductRequestAction({ agent: fakeAgent("{}") });
 	const actions = pruneUnproducibleFacts([...toolActions, parse]);
 	let state: WorldState = {

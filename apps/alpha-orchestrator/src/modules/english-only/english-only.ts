@@ -20,13 +20,13 @@ export interface EnglishOnlyOptions {
 }
 
 /**
- * Wraps the `DecisionAgent` port so that nothing but English reaches Laya:
+ * Wraps the `DecisionAgent` port so that nothing but English reaches the decision model:
  * every string with non-Latin letters in the state, the instructions and the
  * criteria is translated first, all of a call in one batch.
  *
- * Criteria KEYS are the options Laya reads, so a non-Latin key (a Russian store
+ * Criteria KEYS are the options the decision model reads, so a non-Latin key (a Russian store
  * name) is sent as its translation, not as an opaque id: descriptions are often
- * `null`, and an id like `o1` would leave Laya nothing to read. Two keys that
+ * `null`, and an id like `o1` would leave the decision model nothing to read. Two keys that
  * translate alike get a numeric suffix; the answer and its probabilities are
  * mapped back to the callers' original keys.
  *
@@ -103,7 +103,7 @@ export function withEnglishOnly(
 		return value;
 	}
 
-	/** Question in English, plus the map from the keys Laya sees back to the original ones. */
+	/** Question in English, plus the map from the keys the decision model sees back to the original ones. */
 	async function questionEn(
 		question: DecisionQuestion,
 	): Promise<{ question: DecisionQuestion; back: Map<string, string> }> {

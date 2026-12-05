@@ -21,12 +21,12 @@ export function buildConfig(env: Record<string, string | undefined>) {
 			LLM_API_KEY: z.string().min(1),
 			LLM_MODEL: z.string().default("vikhr-llama-3.2-1b"),
 
-			// gamma-decision — typed-decision sidecar (see apps/gamma-decision), reached
-			// the same way as beta-text: its own base URL + shared bearer secret.
-			LAYA_API_BASE_URL: z.url(),
-			LAYA_API_KEY: z.string().min(1),
-			// Model name in the request body; an external Laya server may name it differently.
-			LAYA_MODEL: z.string().default("laya"),
+			// gamma-decision: a slot for a typed-decision model on a `/v1/systemone`
+			// server of your own (or one picked in the admin panel). Without either,
+			// delta answers the decisions.
+			DECISION_BASE_URL: z.url().optional(),
+			DECISION_API_KEY: z.string().default(""),
+			DECISION_MODEL: z.string().default("systemone"),
 
 			// delta-function-call — writes the JSON arguments of WebMCP tool calls
 			// (see apps/delta-function-call). Optional: without a base URL the
@@ -177,7 +177,7 @@ export function buildConfig(env: Record<string, string | undefined>) {
 			TRUSTED_PROXY_HOPS: z.coerce.number().int().positive().default(1),
 
 			// Concurrent calls per model server. Match each server's parallel slots
-			// (local llama-server PARALLEL, Ollama OLLAMA_NUM_PARALLEL, the Laya
+			// (local llama-server PARALLEL, Ollama OLLAMA_NUM_PARALLEL, the decision
 			// server's threads): more clients than that just queue at the server
 			// instead of here, where the wait is at least bounded and visible.
 			// Conservative defaults for the local CPU-bound sidecars.
@@ -189,11 +189,11 @@ export function buildConfig(env: Record<string, string | undefined>) {
 				.int()
 				.positive()
 				.default(8),
-			LAYA_MAX_CONCURRENCY: z.coerce.number().int().positive().default(4),
-			// Laya's intent answers with calibrated confidence from here up are
+			DECISION_MAX_CONCURRENCY: z.coerce.number().int().positive().default(4),
+			// A decision model's intent answers with probability from here up are
 			// approved on their own (the site's memory learns them); below, a
-			// person judges them in /intents. 0.85: the Laya authors' suggested start.
-			LAYA_AUTO_APPROVE_CONFIDENCE: z.coerce
+			// person judges them in /intents. Delta gives no probability, so its answers always wait.
+			DECISION_AUTO_APPROVE_CONFIDENCE: z.coerce
 				.number()
 				.min(0)
 				.max(1)

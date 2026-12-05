@@ -22,7 +22,7 @@ export function intentsRoutes({ auth, orchestrator }: RouteDeps) {
 					detail: {
 						summary: "Messages the classifier has learned about, newest first",
 						description:
-							"Laya's answers wait as `pending`; only `approved` ones (approved or corrected by an admin) feed a site's classifier.",
+							"The model's answers wait as `pending`; only `approved` ones (approved or corrected by an admin) feed a site's classifier.",
 					},
 				})
 				.patch(

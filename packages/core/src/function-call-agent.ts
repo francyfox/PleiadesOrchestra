@@ -49,7 +49,7 @@ export interface FunctionCallRequest {
 
 /**
  * Port: writes the arguments of ONE tool call as JSON. Which tool to call and
- * in what order is not its business — the GOAP planner (with Laya for bounded
+ * in what order is not its business — the GOAP planner (with the decision model for bounded
  * choices) decides that. Throws when the model's answer is unusable; callers
  * fall back to a mechanical argument builder.
  */

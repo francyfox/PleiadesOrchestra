@@ -11,7 +11,7 @@ export interface LatencyStats {
 	p90: number;
 	p99: number;
 	max: number;
-	/** Median output tokens/s over successful calls that reported usage; null if none (e.g. Laya). */
+	/** Median output tokens/s over successful calls that reported usage; null if none (some decision models report none). */
 	tokensPerSecond: number | null;
 }
 

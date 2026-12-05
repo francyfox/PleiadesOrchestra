@@ -31,7 +31,7 @@ export function agentsRoutes({ auth, orchestrator }: RouteDeps) {
 					detail: {
 						summary: "Model services with their health",
 						description:
-							"The orchestrator's text (LLM) and decision (Laya) agents with the last health probe; each call starts the next one.",
+							"The orchestrator's text (LLM) and decision agents with the last health probe; each call starts the next one.",
 					},
 				})
 				.get(

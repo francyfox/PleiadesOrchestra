@@ -1,5 +1,5 @@
 /**
- * What a WebMCP tool does, read from its NAME. Laya, sorting tools by name and
+ * What a WebMCP tool does, read from its NAME. The first decision model, sorting tools by name and
  * description, called `get_cart`, `get_order_status`, `update_cart_item` and
  * five more of a real shop's eleven tools `addToCart` — every description
  * mentions the cart — and `add_recipe_to_cart` was then as good a way to add
@@ -43,7 +43,7 @@ const EDITS = [
 const CART = ["cart", "basket", "bag"];
 const STORE = ["store", "shop", "market"];
 
-/** `undefined` when the name decides nothing and Laya should. */
+/** `undefined` when the name decides nothing and the decision model should. */
 export function intentFromToolCues(tool: {
 	name: string;
 	description?: string;

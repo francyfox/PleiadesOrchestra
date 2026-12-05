@@ -11,9 +11,9 @@ import {
 	type WebMcpToolDescriptor,
 } from "#core/goap/webmcp-actions";
 
-// Laya is never asked: every tool's name says what it does, and the one that
+// The decision model is never asked: every tool's name says what it does, and the one that
 // does not (`update_cart_item`) is read from its schema.
-const laya: DecisionAgent = {
+const decider: DecisionAgent = {
 	async decide() {
 		return {};
 	},
@@ -63,7 +63,7 @@ async function turn(
 	extra: WorldState = { storeOpen: true },
 ) {
 	const catalog = pruneUnproducibleFacts(
-		await createWebMcpActions({ tools, decisionAgent: laya }),
+		await createWebMcpActions({ tools, decisionAgent: decider }),
 	);
 	let state: WorldState = {
 		userMessage: message,

@@ -7,7 +7,7 @@ import {
 
 /**
  * One short scenario per playground demo through the real stack: demo iframe →
- * widget → alpha-orchestrator → Laya/delta → the first tool the model picks.
+ * widget → alpha-orchestrator → the decision model/delta → the first tool the model picks.
  * Opt-in like buy-cheese: needs `docker compose up` and the docs site built or
  * served with real publishable keys (`bun --cwd apps/docs run dev` on :3004
  * reads apps/docs/.env), then

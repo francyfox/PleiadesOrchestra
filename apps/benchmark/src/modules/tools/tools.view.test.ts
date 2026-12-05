@@ -117,7 +117,6 @@ describe("renderComplexTable", () => {
 				meanPromptTokens: 480,
 				meanOutputTokens: 40,
 				meanDeltaCalls: 3.5,
-				meanLayaMs: 61.2,
 			}),
 		);
 		expect(text).toContain("qwen3-1.7b");
@@ -126,7 +125,6 @@ describe("renderComplexTable", () => {
 		expect(text).toContain("100% (6/6)");
 		expect(text).toContain("812");
 		expect(text).toMatch(/delta calls\s*\|\s*3\.5/);
-		expect(text).toMatch(/Laya ms\s*\|\s*61/);
 		// A kind no case asked for.
 		expect(text).toContain("—");
 		const header = text.split("\n").find((line) => line.startsWith("|"));

@@ -28,9 +28,9 @@ export const agentSettings = createAgentSettings({
 			model: config.LLM_MODEL,
 		},
 		"gamma-decision": {
-			baseUrl: config.LAYA_API_BASE_URL,
-			apiKey: config.LAYA_API_KEY,
-			model: config.LAYA_MODEL,
+			baseUrl: config.DECISION_BASE_URL ?? "",
+			apiKey: config.DECISION_API_KEY,
+			model: config.DECISION_MODEL,
 		},
 	},
 	providers: await createProvidersConfig({
@@ -65,11 +65,11 @@ export const agentSettings = createAgentSettings({
 				},
 				{
 					id: "local-decision",
-					baseUrl: config.LAYA_API_BASE_URL,
-					apiKeyVar: "LAYA_API_KEY",
+					baseUrl: config.DECISION_BASE_URL ?? "",
+					apiKeyVar: "DECISION_API_KEY",
 					model: {
-						id: config.LAYA_MODEL,
-						name: config.LAYA_MODEL,
+						id: config.DECISION_MODEL,
+						name: config.DECISION_MODEL,
 						types: ["decision"],
 						extraBody: {},
 					},

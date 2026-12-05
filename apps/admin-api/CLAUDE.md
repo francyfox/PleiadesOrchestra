@@ -76,7 +76,7 @@ List endpoints take `page`/`pageSize` (no `pageSize` = all rows, used by selects
 
 Live topics: `requests` (3 s) / `request` (1 s).
 
-`GET /api/requests/:id/trace` (`requests.trace.ts`, `buildWebMcpTrace`): the request as a Model Context Tool Inspector export (`userPrompt`/`response` array, tools `_0_<name>`, `config` on every userPrompt with `systemInstruction: []`). Browser answers come from the next run's first `state` (`webmcp:<tool>:text`, capped at 4000 chars); tools from `GET /v1/admin/mcp` for the `channelId` in the world state. Loose `t.Array(t.Unknown())` response schema on purpose.
+`GET /api/requests/:id/trace` (`requests.trace.ts`, `buildWebMcpTrace`): the request as a Model Context Tool Inspector export (`userPrompt`/`response` array, tools `_0_<name>`, `config` on every userPrompt with `systemInstruction: []`). Browser answers come from the next run's first `state` (`webmcp:<tool>:text`, capped at 4000 chars); tools from `GET /v1/admin/mcp` for the `channelId` in the world state. Each response opens with a `{thought: true}` part: JSON of the request (first only), its runs' events and model calls (prompts included) — add data there, never as new keys. Loose `t.Array(t.Unknown())` response schema on purpose.
 
 ## System probe
 

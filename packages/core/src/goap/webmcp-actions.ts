@@ -9,8 +9,8 @@ import type { FunctionCallAgent } from "#core/function-call-agent";
 import { matchingAttributes } from "#core/goap/attribute-match";
 import { cursorFact, fanOutFor } from "#core/goap/fan-out";
 import {
+	askableDescriptions,
 	effectsOf,
-	layaDescriptions,
 	needsTheWords,
 	preconditionsOf,
 	type ToolIntent,
@@ -99,7 +99,7 @@ export interface CreateWebMcpActionsConfig {
 	/** The channel's merged presets: what a tool's intent gives and needs. The shop's when unset. */
 	taxonomy?: Taxonomy;
 	/**
-	 * Writes each tool call's arguments as JSON (`delta-function-call`). Laya
+	 * Writes each tool call's arguments as JSON (`delta-function-call`). The decision model
 	 * still picks WHICH tool runs; this only fills in its parameters. Without
 	 * it — or when it fails — arguments come from `buildArguments`, matching
 	 * facts to parameter names.
@@ -115,7 +115,7 @@ export interface CreateWebMcpActionsConfig {
 
 /** Placeholder until real calibration data exists — matches `tool-source.ts`'s `DEFAULT_MCP_TOOL_COST`. */
 const DEFAULT_WEBMCP_TOOL_COST = 3;
-/** One Laya `choice` call, no browser round trip. */
+/** One `choice` decision call, no browser round trip. */
 const PARAM_CHOICE_COST = 1;
 
 /** Longest tool answer kept in the world state (`webmcp:<tool>:text`). */
@@ -135,8 +135,8 @@ export const TOOL_INTENT_INSTRUCTIONS =
 	"Which online-shop action does this tool most likely perform?";
 
 /**
- * The tool's name decides when it can (the presets' tool cues); Laya sorts the
- * rest. Laya never starts a checkout or empties the cart on its own account:
+ * The tool's name decides when it can (the presets' tool cues); the decision model sorts the
+ * rest. The decision model never starts a checkout or empties the cart on its own account:
  * a tool gets the intents that need the visitor's words only when its name says so.
  */
 export async function classifyToolIntent(
@@ -157,7 +157,7 @@ export async function classifyToolIntent(
 		{
 			questionKey: "intent",
 			instructions: TOOL_INTENT_INSTRUCTIONS,
-			criteria: layaDescriptions(taxonomy),
+			criteria: askableDescriptions(taxonomy),
 		},
 	);
 	if (!choice || !(choice in taxonomy.intents)) return "other";
@@ -490,9 +490,9 @@ export const parameterFlag = (tool: string, parameter: string) =>
 	`param:${tool}:${parameter}`;
 
 /**
- * Laya picks the value of an enum parameter (which of three stores) from the
+ * The decision model picks the value of an enum parameter (which of three stores) from the
  * user's message and the option descriptions in the tool's own schema —
- * bounded choice, the thing Laya does well. A value already in the state (the
+ * bounded choice, the thing the decision model does well. A value already in the state (the
  * shopper is already in a store) is kept. Costs one decision call, no browser.
  * A required parameter takes the first option when the request doesn't say;
  * an optional one has a "not said" option and stays unset then (the step is
@@ -525,7 +525,7 @@ function createParameterChoiceAction(
 			if (stated && said.length === 0 && !parameter.required) {
 				return { [flag]: true };
 			}
-			// Laya reads English: the translation of the message when there is one.
+			// The decision model reads English: the translation of the message when there is one.
 			let answers: Awaited<ReturnType<DecisionAgent["decide"]>> = {};
 			try {
 				const startedAt = Date.now();
@@ -574,7 +574,7 @@ function createParameterChoiceAction(
 							: undefined,
 					actionName: `choose:${question}`,
 					kind: "decision",
-					provider: "laya",
+					provider: "gamma",
 					model: "gamma-decision",
 					latencyMs: Date.now() - startedAt,
 					at: Date.now(),
@@ -582,7 +582,7 @@ function createParameterChoiceAction(
 					...tokens,
 				});
 			} catch (error) {
-				// Nothing could be translated for Laya: the same as a request that
+				// Nothing could be translated for the decision model: the same as a request that
 				// doesn't say — the first option (what the instruction above asks).
 				if (!(error instanceof UntranslatableError)) throw error;
 			}
@@ -617,13 +617,13 @@ function createParameterChoiceAction(
 /**
  * Turns a widget-supplied WebMCP tool list into `GoapAction`s — the WebMCP
  * counterpart of `createMcpToolSource` (`tool-source.ts`). Each tool is
- * classified once (one Laya `choice` call, `TOOL_INTENTS`), and the intent
+ * classified once (one `choice` decision call, `TOOL_INTENTS`), and the intent
  * gives it real preconditions/effects, so the planner chains them: choose a
  * store → search → add to cart. Every enum parameter gets its own
- * Laya step that picks the value (see `createParameterChoiceAction`).
+ * the decision model step that picks the value (see `createParameterChoiceAction`).
  *
  * A WebMCP tool call can only execute in the visitor's browser (see
- * apps/docs/content/en/drafts/laya-autonomous-webmcp.md, "WebMCP vs MCP"), so `execute()` never
+ * docs/trust/drafts/laya-autonomous-webmcp.md, "WebMCP vs MCP"), so `execute()` never
  * calls anything itself — it either reads a result the browser already
  * reported (`webmcp:<name>:result`, plus the answer text in
  * `webmcp:<name>:text`, written by the orchestrator on resume) or asks the

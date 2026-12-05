@@ -182,7 +182,7 @@ describe("requests (proxied and shaped)", () => {
 			trace[0].userPrompt.config.tools[0].functionDeclarations[0].name,
 		).toBe("_0_find_laptops");
 		expect(
-			trace[1].response.candidates[0].content.parts[0].functionCall.args,
+			trace[1].response.candidates[0].content.parts.at(-1).functionCall.args,
 		).toEqual({
 			maxPrice: 900,
 		});

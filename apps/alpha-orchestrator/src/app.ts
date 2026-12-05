@@ -84,8 +84,8 @@ export interface AppDeps {
 	decisionAgent: DecisionAgent;
 	/** See `ReplyDeps.decisionModel`. */
 	decisionModel?: () => { provider: string; model: string };
-	/** See `ReplyDeps.layaAutoApproveConfidence`; unset = Laya's intents always wait for a person. */
-	layaAutoApproveConfidence?: number;
+	/** See `ReplyDeps.decisionAutoApproveConfidence`; unset = the decision model's intents always wait for a person. */
+	decisionAutoApproveConfidence?: number;
 	/** Extracts `{query, quantity}` from a shopping message; optional (tests leave it out). */
 	productRequestAgent?: Agent;
 	/** Writes the JSON arguments of WebMCP tool calls; without it they are built from the run's facts. */
@@ -169,7 +169,7 @@ export function createApp(deps: AppDeps) {
 		decisionModel: deps.decisionModel,
 		productRequestAgent: deps.productRequestAgent,
 		intentMemory,
-		layaAutoApproveConfidence: deps.layaAutoApproveConfidence,
+		decisionAutoApproveConfidence: deps.decisionAutoApproveConfidence,
 		catalogLanguage: (channelId) =>
 			deps.channels.byId(channelId)?.catalogLanguage,
 		intentSets: (channelId) =>
@@ -265,7 +265,8 @@ export function createApp(deps: AppDeps) {
 					},
 					{
 						name: "Admin: intents",
-						description: "Laya's intent answers waiting for an admin verdict.",
+						description:
+							"Decision-model intent answers waiting for an admin verdict.",
 					},
 					{
 						name: "Admin: requests",

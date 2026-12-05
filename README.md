@@ -80,8 +80,7 @@ The agent services, each named after one of the Pleiades Six Stars
 | ----------------------------------------------------------- | ------------------------------------------------------------------------ |
 | [`alpha-orchestrator`](apps/alpha-orchestrator/README.md)   | Orchestrator: GOAP planner, users, access, history, token usage (SQLite) |
 | [`beta-text`](apps/beta-text/README.md)                     | Text model                                                               |
-| [`gamma-decision`](apps/gamma-decision/README.md)           | Fast typed decisions                                                     |
-| [`delta-function-call`](apps/delta-function-call/README.md) | Function-call model: fills in tool-call arguments for the planner        |
+| [`delta-function-call`](apps/delta-function-call/README.md) | Function-call model: tool-call arguments and typed decisions             |
 
 ### Everything else
 

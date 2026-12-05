@@ -114,7 +114,7 @@ const commonContent = {
 		callKind: {
 			generate: t({ ru: "Генерация", en: "Generation", kk: "Генерация" }),
 			ingest: t({ ru: "Ingest", en: "Ingest", kk: "Ingest" }),
-			decision: t({ ru: "Laya", en: "Laya", kk: "Laya" }),
+			decision: t({ ru: "Решение", en: "Decision", kk: "Шешім" }),
 			translate: t({ ru: "Перевод", en: "Translation", kk: "Аударма" }),
 			classify: t({ ru: "Намерение", en: "Intent", kk: "Ниет" }),
 		},

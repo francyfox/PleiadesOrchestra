@@ -7,6 +7,8 @@ export interface AgentSpec {
 	/** As configured — may carry credentials; only `publicEndpoint()` of it leaves the process. */
 	baseUrl: string;
 	model: string | null;
+	/** The gamma slot answered by delta: an OpenAI-style server, probed like one. */
+	chat?: boolean;
 }
 
 export interface AgentHealth {
@@ -56,9 +58,9 @@ export function publicEndpoint(baseUrl: string): string {
 
 const RESPONSE_WINDOW_MS = 24 * 60 * 60 * 1000;
 
-/** What the ledger calls the model of each agent's calls, besides the model it is configured with: Laya names itself on decision rows. */
+/** What the ledger calls the model of each agent's calls, besides the model it is configured with: some decision rows name the slot. */
 const LEDGER_ALIASES: Record<string, string[]> = {
-	decision: ["laya-system-one", "gamma-decision"],
+	decision: ["gamma-decision"],
 };
 
 /** Mean latency of the successful calls of each model in the last 24 h (the ledger, `llm_calls`). */
@@ -125,7 +127,7 @@ export function probeAgents(
 			let up = isHostedDecisions(spec)
 				? await answers(fetchFn, spec.baseUrl, timeoutMs, true)
 				: await answers(fetchFn, healthUrl(spec.baseUrl), timeoutMs);
-			if (!up && spec.role !== "decision") {
+			if (!up && (spec.role !== "decision" || spec.chat)) {
 				up = await answers(fetchFn, modelsUrl(spec.baseUrl), timeoutMs);
 			}
 			const checkedAt = now();

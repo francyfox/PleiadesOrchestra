@@ -35,7 +35,7 @@ export interface ToolSource {
 
 export interface McpToolSourceConfig {
 	client: McpClient;
-	/** Real resource cost per tool, per the plan doc's cost model — MCP tools sit "somewhere between" Laya and albedo, and vary per tool, so this is a hook, not a constant. Defaults to `DEFAULT_MCP_TOOL_COST` until real calibration data exists (see the plan doc's open questions). */
+	/** Real resource cost per tool, per the plan doc's cost model — MCP tools sit "somewhere between" a decision and albedo, and vary per tool, so this is a hook, not a constant. Defaults to `DEFAULT_MCP_TOOL_COST` until real calibration data exists (see the plan doc's open questions). */
 	costFor?: (tool: McpToolDescriptor) => number;
 }
 
@@ -47,7 +47,7 @@ const DEFAULT_MCP_TOOL_COST = 3;
  * schema's own property names — covers parameters whose value is already
  * known (extracted earlier by some other action), the same way for any
  * tool source keyed on a JSON-Schema-shaped `inputSchema` (MCP here,
- * WebMCP in `webmcp-actions.ts`). See apps/docs/content/en/drafts/laya-autonomous-webmcp.md,
+ * WebMCP in `webmcp-actions.ts`). See docs/trust/drafts/laya-autonomous-webmcp.md,
  * "Аргументы тула: bounded vs open".
  */
 export function buildArguments(

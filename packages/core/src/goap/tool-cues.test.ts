@@ -51,7 +51,7 @@ describe("intentFromToolCues", () => {
 		expect(intentFromToolCues({ name: "open_store" })).toBe("chooseStore");
 	});
 
-	test("a name that says nothing is left to Laya", () => {
+	test("a name that says nothing is left to the decision model", () => {
 		expect(intentFromToolCues({ name: "do_thing" })).toBeUndefined();
 		expect(intentFromToolCues({ name: "x" })).toBeUndefined();
 	});

@@ -3,7 +3,7 @@
 # container, Linux or macOS:
 #   curl -fsSL https://raw.githubusercontent.com/francyfox/PleiadesOrchestra/master/scripts/install.sh | bash
 # Models run elsewhere: pass their addresses and keys in the environment (LLM_BASE_URL, LLM_API_KEY,
-# FUNCTION_CALL_BASE_URL, FUNCTION_CALL_API_KEY, LAYA_API_BASE_URL, LAYA_API_KEY, *_MODEL) or edit .env later.
+# FUNCTION_CALL_BASE_URL, FUNCTION_CALL_API_KEY, DECISION_BASE_URL, DECISION_API_KEY, *_MODEL) or edit .env later.
 # Env: PLEIADES_VERSION (image tag, default latest), PLEIADES_IMAGE (full image, overrides the version),
 # PLEIADES_DIR (default ~/pleiades-orchestra: .env and data/). Rerunning pulls the new image and
 # recreates the container; .env and data/ are kept.
@@ -61,16 +61,15 @@ if [ ! -f .env ]; then
 		# Keys of the model servers must match theirs: from the environment, else random.
 		echo "LLM_API_KEY=${LLM_API_KEY:-$(rand)}"
 		echo "FUNCTION_CALL_API_KEY=${FUNCTION_CALL_API_KEY:-$(rand)}"
-		echo "LAYA_API_KEY=${LAYA_API_KEY:-$(rand)}"
-		for k in LLM_BASE_URL LLM_MODEL FUNCTION_CALL_BASE_URL FUNCTION_CALL_MODEL LAYA_API_BASE_URL LAYA_MODEL; do
+		for k in LLM_BASE_URL LLM_MODEL FUNCTION_CALL_BASE_URL FUNCTION_CALL_MODEL DECISION_BASE_URL DECISION_API_KEY DECISION_MODEL; do
 			[ -z "${!k:-}" ] || echo "$k=${!k}"
 		done
 	} > .env
 	chmod 600 .env
 fi
-# The orchestrator will not start without these two addresses. Placeholders let it boot; they only
-# seed providers.toml on the first start, point them at your models in the admin panel (Models).
-for k in LLM_BASE_URL:http://127.0.0.1:8181/v1 LAYA_API_BASE_URL:http://127.0.0.1:8090; do
+# The orchestrator will not start without the reply model's address; delta's is needed for decisions.
+# Placeholders only seed providers.toml on the first start: point them at your models in the admin panel (Models).
+for k in LLM_BASE_URL:http://127.0.0.1:8181/v1 FUNCTION_CALL_BASE_URL:http://127.0.0.1:8282/v1; do
 	grep -q "^${k%%:*}=." .env || { echo "${k%%:*}=${k#*:}" >> .env; placeholder=1; }
 done
 [ -z "${placeholder:-}" ] || echo "note: model addresses are placeholders; set the real ones in the admin panel (Models) or in $dir/.env" >&2

@@ -16,12 +16,12 @@ export const IntentExample = t.Object({
 	/** The text as it came, for reading. */
 	sample: t.String(),
 	intent: t.String(),
-	/** Who produced the label: Laya, or an admin's correction. */
-	source: t.UnionEnum(["laya", "admin"]),
+	/** Who produced the label: the decision model, or an admin's correction. */
+	source: t.UnionEnum(["model", "admin"]),
 	status: t.UnionEnum(["pending", "approved", "rejected"]),
-	/** `auto` = Laya's confidence cleared the threshold, `admin` = a person; null while pending/rejected. */
+	/** `auto` = the decision model's confidence cleared the threshold, `admin` = a person; null while pending/rejected. */
 	approvedBy: t.Nullable(t.UnionEnum(["auto", "admin"])),
-	/** Laya's calibrated probability of the label, when it gave one. */
+	/** The decision model's probability of the label, when it gave one. */
 	confidence: t.Nullable(t.Number()),
 	/** The request the label first came from. */
 	planRunId: t.Nullable(t.String()),

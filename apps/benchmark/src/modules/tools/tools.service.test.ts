@@ -1,5 +1,4 @@
 import { describe, expect, test } from "bun:test";
-import type { LoadedLaya } from "../laya/laya.types.ts";
 import { COMPLEX_CASES } from "./tools.cases.ts";
 import {
 	judgeCase,
@@ -169,7 +168,6 @@ describe("summarizeComplex", () => {
 			promptTokens: 500,
 			outputTokens: 20,
 			deltaCalls: 3,
-			layaMs: latencyMs / 10,
 			actual: {},
 			extra: [],
 			ok: ok.every(Boolean),
@@ -191,7 +189,6 @@ describe("summarizeComplex", () => {
 		expect(summary.p90Ms).toBe(300);
 		expect(summary.meanOutputTokens).toBe(20);
 		expect(summary.meanDeltaCalls).toBe(3);
-		expect(summary.meanLayaMs).toBe(20);
 	});
 });
 
@@ -246,7 +243,7 @@ describe("COMPLEX_CASES", () => {
 describe("runComplex", () => {
 	const cases = COMPLEX_CASES.slice(0, 2);
 
-	test("without Laya every field is delta's; a failed call is a result, not a crash", async () => {
+	test("every field is delta's; a failed call is a result, not a crash", async () => {
 		const asked: string[] = [];
 		const results = await runComplex(
 			{
@@ -272,35 +269,5 @@ describe("runComplex", () => {
 			deltaCalls: 1,
 		});
 		expect(results[1]).toMatchObject({ valid: false, error: "500 boom" });
-	});
-
-	test("with Laya: its enums and booleans are prefilled and counted in the time", async () => {
-		const [first] = cases;
-		const prefilled: unknown[] = [];
-		const laya: LoadedLaya = {
-			loadMs: 0,
-			decide: async () => ({}),
-			ask: async () => ({ answers: {}, latencyMs: 7 }),
-			close: async () => {},
-		};
-		const results = await runComplex(
-			{
-				warmUp: async () => {},
-				async fillByField(_testCase, options) {
-					prefilled.push(options);
-					return {
-						args: {},
-						latencyMs: 10,
-						promptTokens: 0,
-						outputTokens: 0,
-						calls: 0,
-					};
-				},
-			},
-			first ? [first] : [],
-			{ laya },
-		);
-		expect(results[0]).toMatchObject({ latencyMs: 17, layaMs: 7 });
-		expect(prefilled).toEqual([{ prefilled: {}, skip: [] }]);
 	});
 });

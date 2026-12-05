@@ -297,6 +297,7 @@ INSERT INTO "__drizzle_migrations" ("id", "hash", "created_at") VALUES (NULL, '1
 INSERT INTO "__drizzle_migrations" ("id", "hash", "created_at") VALUES (NULL, 'fd802ca9d7d5210930bba93ec0835b8a72a5f7c74b0a58fa2c3fd327c8493f1a', 1794044702672);
 INSERT INTO "__drizzle_migrations" ("id", "hash", "created_at") VALUES (NULL, '39b465eeb095974d2b525dea53f6894202f6be16ffe63a9d3b755e908bfd11bc', 1794046180627);
 INSERT INTO "__drizzle_migrations" ("id", "hash", "created_at") VALUES (NULL, '3d0f6296a83685c61f1bffc7fb3939b6ee31f34c7131ba56b8011de8af6993d4', 1794047753493);
+INSERT INTO "__drizzle_migrations" ("id", "hash", "created_at") VALUES (NULL, '61fe9d1d77761fdb14e7aac4ca4edbd23d391c4a66bf9263d03c992ff916ca75', 1796466691031);
 INSERT INTO "channels" ("id", "slug", "kind", "name", "access_mode", "publishable_key", "secret_key_hash", "allowed_origins", "disabled_at", "created_at", "catalog_language", "owner_id", "intent_sets", "several_tasks") VALUES ('ch_telegram', 'telegram', 'telegram', 'Telegram', 'whitelist', NULL, NULL, '[]', NULL, CAST(strftime('%s', 'now') AS INTEGER) * 1000, 'en', NULL, '["shop"]', 0);
 INSERT INTO "channels" ("id", "slug", "kind", "name", "access_mode", "publishable_key", "secret_key_hash", "allowed_origins", "disabled_at", "created_at", "catalog_language", "owner_id", "intent_sets", "several_tasks") VALUES ('ch_cli', 'cli', 'cli', 'CLI', 'open', NULL, NULL, '[]', NULL, CAST(strftime('%s', 'now') AS INTEGER) * 1000, 'en', NULL, '["shop"]', 0);
 COMMIT;

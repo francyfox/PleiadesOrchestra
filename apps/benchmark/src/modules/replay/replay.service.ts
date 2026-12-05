@@ -22,7 +22,7 @@ export function groupByModel(runs: RecordedRun[]) {
 /**
  * A run's time with its model calls taken from the warm replay: the recorded
  * calls (a model swap included) out, the replayed ones in; code, tools and the
- * calls without a prompt (gamma) stay as recorded.
+ * calls without a prompt (decisions) stay as recorded.
  */
 export function replayedLatency(
 	run: RecordedRun,

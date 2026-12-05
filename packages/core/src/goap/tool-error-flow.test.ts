@@ -41,7 +41,7 @@ async function run(
 	answers: Record<string, { error?: boolean; text: string }[]>,
 	start: WorldState,
 ) {
-	const laya: DecisionAgent = {
+	const decider: DecisionAgent = {
 		async decide(state, questions) {
 			const name = (state as { name?: string }).name;
 			const out: Record<string, DecisionAnswer> = {};
@@ -53,7 +53,7 @@ async function run(
 			return out;
 		},
 	};
-	const actions = await createWebMcpActions({ tools, decisionAgent: laya });
+	const actions = await createWebMcpActions({ tools, decisionAgent: decider });
 	let state = start;
 	const calls: WebMcpToolCallPayload[] = [];
 	const used: Record<string, number> = {};

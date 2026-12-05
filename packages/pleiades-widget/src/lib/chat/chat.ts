@@ -334,7 +334,7 @@ export function createChat({
 	/**
 	 * Registers this thread's current WebMCP tool catalog with the server —
 	 * once here (panel open), never per message: a real catalog is several kB
-	 * on its own, and reclassifying it through Laya on every message was
+	 * on its own, and reclassifying it through the decision model on every message was
 	 * both wasteful and, combined with the size, what caused a `413` on the
 	 * very first message. A listing/registration failure (offline, an
 	 * unstable/half-implemented `document.modelContext`) just means no

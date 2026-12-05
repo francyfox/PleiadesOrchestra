@@ -5,9 +5,7 @@ import type { Case, ToolSpec } from "./delta.types.ts";
 /**
  * The arguments in parts instead of one JSON object. Phase 1 asks which
  * optional fields the request gives a value for; phase 2 fills each required
- * and each chosen field with its own call, schema = that one field. Fields in
- * `skip` are decided elsewhere (`--laya`: enums and booleans) and left out of
- * both phases.
+ * and each chosen field with its own call, schema = that one field.
  *
  * Measured 2026-10-15 (qwen3-1.7b-q8_0 on Ollama, the complex cases): enum
  * 17% → 100%, boolean 40% → 80%, number 75% → 100% against one JSON object
@@ -22,10 +20,10 @@ const CHOICE_RULES = [
 	"List a field only when the request, the known facts or the last tool answer clearly give its value. An empty list is fine. Never list a field just because it exists.",
 ].join("\n");
 
-export function optionalFields(tool: ToolSpec, skip: string[] = []): string[] {
+export function optionalFields(tool: ToolSpec): string[] {
 	const required = new Set(tool.inputSchema.required ?? []);
 	return Object.keys(tool.inputSchema.properties ?? {}).filter(
-		(name) => !required.has(name) && !skip.includes(name),
+		(name) => !required.has(name),
 	);
 }
 
@@ -44,11 +42,8 @@ export function choiceSchema(optional: string[]): Schema {
 	};
 }
 
-export function choiceMessages(
-	testCase: Case,
-	skip: string[] = [],
-): ChatMessage[] {
-	const optional = optionalFields(testCase.tool, skip).join(", ");
+export function choiceMessages(testCase: Case): ChatMessage[] {
+	const optional = optionalFields(testCase.tool).join(", ");
 	return [
 		{ role: "system", content: CHOICE_RULES },
 		{
@@ -59,16 +54,10 @@ export function choiceMessages(
 }
 
 /** Required fields in schema order, then the chosen optional ones. */
-export function fieldsToFill(
-	tool: ToolSpec,
-	chosen: string[],
-	skip: string[] = [],
-): string[] {
+export function fieldsToFill(tool: ToolSpec, chosen: string[]): string[] {
 	const required = new Set(tool.inputSchema.required ?? []);
 	const picked = new Set(chosen);
-	const names = Object.keys(tool.inputSchema.properties ?? {}).filter(
-		(name) => !skip.includes(name),
-	);
+	const names = Object.keys(tool.inputSchema.properties ?? {});
 	return [
 		...names.filter((name) => required.has(name)),
 		...names.filter((name) => !required.has(name) && picked.has(name)),

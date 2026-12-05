@@ -298,7 +298,7 @@ export const visitorTokens = sqliteTable("visitor_tokens", {
 
 /**
  * GOAP `WorldState` a thread's plan run stopped short of its goal with —
- * WAITING-style resumption (`apps/docs/content/en/drafts/laya-autonomous-webmcp.md`): the next
+ * WAITING-style resumption (`docs/trust/drafts/laya-autonomous-webmcp.md`): the next
  * `/v1/messages` on this thread loads it back instead of starting from a
  * blank state. Cleared once a run actually reaches its goal.
  */
@@ -335,7 +335,7 @@ export const blockedIps = sqliteTable(
 
 /**
  * What a site's classifier has learned: an English message and the intent it
- * stands for. A row Laya produced is `pending` — kept for a person to judge,
+ * stands for. A row the decision model produced is `pending` — kept for a person to judge,
  * never used to decide anything; only `approved` rows (approved or corrected
  * by an admin) feed the model. `rejected` rows stay so the same wrong guess
  * isn't offered again.
@@ -352,16 +352,16 @@ export const intentExamples = sqliteTable(
 		// The text as it came, for the admin to read.
 		sample: text("sample").notNull(),
 		intent: text("intent").notNull(),
-		// Who produced the label: Laya, or an admin's correction.
-		source: text("source", { enum: ["laya", "admin"] }).notNull(),
+		// Who produced the label: the decision model, or an admin's correction.
+		source: text("source", { enum: ["model", "admin"] }).notNull(),
 		status: text("status", {
 			enum: ["pending", "approved", "rejected"],
 		}).notNull(),
-		// Who put it into the model: Laya's own confidence cleared the threshold
+		// Who put it into the model: the decision model's own confidence cleared the threshold
 		// ("auto"), or a person approved/corrected it ("admin"); null while
 		// pending/rejected, and on rows approved before this column existed.
 		approvedBy: text("approved_by", { enum: ["auto", "admin"] }),
-		// The probability of the label when Laya gave it (refitted, `withCalibration`).
+		// The probability of the label when the decision model gave it.
 		confidence: real("confidence"),
 		// The run the label first came from, to open its graph.
 		planRunId: text("plan_run_id").references(() => planRuns.id, {

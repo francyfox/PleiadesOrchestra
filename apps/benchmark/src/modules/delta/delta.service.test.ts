@@ -38,10 +38,6 @@ describe("phase 1: which optional fields", () => {
 		expect(optionalFields(tool)).toEqual(["room", "breakfast"]);
 	});
 
-	test("fields decided elsewhere (Laya) are not offered", () => {
-		expect(optionalFields(tool, ["room", "breakfast"])).toEqual([]);
-	});
-
 	test("answer: a list of their names, nothing else", () => {
 		expect(choiceSchema(["room", "breakfast"])).toEqual({
 			type: "object",
@@ -73,10 +69,6 @@ describe("phase 2: one field at a time", () => {
 			"room",
 			"breakfast",
 		]);
-	});
-
-	test("fields decided elsewhere are never filled, required or not", () => {
-		expect(fieldsToFill(tool, ["room"], ["city", "room"])).toEqual(["nights"]);
 	});
 
 	test("the schema holds only that field, required", () => {

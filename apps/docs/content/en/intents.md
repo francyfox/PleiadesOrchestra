@@ -35,12 +35,12 @@ In this order, first match wins:
 
 1. **Words.** Lexical rules decide `checkout` and `removeFromCart` only. They are checked against the original text and its English translation, in English and Russian.
 2. **Site memory.** Per channel, a small classifier trained on examples an administrator approved (or that were auto-approved at high confidence). It stays silent below 0.85 confidence and is never used for `checkout` or `removeFromCart`.
-3. **Laya**, the decision model, on the English translation of the message. Its answer for `checkout` and `removeFromCart` is discarded and treated as `chat`.
-4. **Fallback** to `chat` if Laya fails or returns nothing valid (the words are tried once more first).
+3. **The decision model**, on the English translation of the message. Its answer for `checkout` and `removeFromCart` is discarded and treated as `chat`.
+4. **Fallback** to `chat` if the model fails or returns nothing valid (the words are tried once more first).
 
 `checkout` and `removeFromCart` have side effects that cannot be undone by replanning, so they come only from explicit words in the message. A model guess alone never pays or empties a cart.
 
-Laya's answers are stored per channel as examples. Each one is `pending` until an administrator approves, rejects or corrects it on the admin panel's **Intents** page, or until its calibrated confidence reaches `LAYA_AUTO_APPROVE_CONFIDENCE` (default 0.85) and it is approved automatically. An approved example changes what the channel's memory answers next time.
+The model's answers are stored per channel as examples. Each one is `pending` until an administrator approves, rejects or corrects it on the admin panel's **Intents** page, or until its calibrated confidence reaches `DECISION_AUTO_APPROVE_CONFIDENCE` (default 0.85) and it is approved automatically. An approved example changes what the channel's memory answers next time.
 
 ### What this means off-shop
 
@@ -52,8 +52,8 @@ The taxonomy fits sites where the visitor searches, adds and pays. On other site
 
 The idea is that the intent set belongs to the channel, not to the code:
 
-- **Built-in "Online shop" pack.** The current taxonomy above, with its Laya descriptions, effects, preconditions, the "only by explicit words" rule for `checkout` and `removeFromCart`, and its step texts. Read-only; copy and edit, like agent profiles.
-- **Channel without a pack** (planned default for new channels). A message picks the site's tool directly: Laya chooses by tool name and description (plus `chat`), and the goal is that tool's result. No taxonomy, so it works on any site.
+- **Built-in "Online shop" pack.** The current taxonomy above, with its descriptions, effects, preconditions, the "only by explicit words" rule for `checkout` and `removeFromCart`, and its step texts. Read-only; copy and edit, like agent profiles.
+- **Channel without a pack** (planned default for new channels). A message picks the site's tool directly: the model chooses by tool name and description (plus `chat`), and the goal is that tool's result. No taxonomy, so it works on any site.
 - **Existing channels** are migrated to the "Online shop" pack, so their behaviour does not change.
 - **Admin panel.** Choose the pack in channel settings; a screen for the pack.
 

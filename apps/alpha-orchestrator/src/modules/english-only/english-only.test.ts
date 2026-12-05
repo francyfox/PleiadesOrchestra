@@ -31,7 +31,7 @@ function translator() {
 	};
 }
 
-/** Records what Laya was sent and answers with whatever `reply` says. */
+/** Records what the decision model was sent and answers with whatever `reply` says. */
 function recordingAgent(
 	reply: (
 		questions: Record<string, DecisionQuestion>,
@@ -59,7 +59,7 @@ const choiceQuestion = (
 });
 
 describe("withEnglishOnly", () => {
-	test("state values, instructions and criteria descriptions reach Laya in English", async () => {
+	test("state values, instructions and criteria descriptions reach the decision model in English", async () => {
 		const { agent, seen } = recordingAgent(() => ({
 			q: { type: "choice", choice: "Almaty" },
 		}));
@@ -160,7 +160,7 @@ describe("withEnglishOnly", () => {
 		expect(new Set(batches[0]).size).toBe(batches[0]?.length ?? -1);
 	});
 
-	test("an untranslatable string stops the call: no Russian reaches Laya", async () => {
+	test("an untranslatable string stops the call: no Russian reaches the decision model", async () => {
 		const { agent, seen } = recordingAgent(() => ({}));
 		const empty = withEnglishOnly(agent, {
 			translate: async (texts: string[]) => texts.map(() => ""),
@@ -201,7 +201,7 @@ describe("withEnglishOnly", () => {
 });
 
 describe("message intent without a translation", () => {
-	test("falls back to the words/chat instead of asking Laya in Russian", async () => {
+	test("falls back to the words/chat instead of asking the decision model in Russian", async () => {
 		const { agent, seen } = recordingAgent(() => ({}));
 		const verdict = await classifyMessageIntentDetailed(
 			{ decisionAgent: withEnglishOnly(agent, {}) },

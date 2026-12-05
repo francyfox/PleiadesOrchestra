@@ -15,12 +15,12 @@ export {
 } from "#core/goap/intent-memory";
 export type { Taxonomy, ToolIntent } from "#core/goap/intent-taxonomy";
 export {
+	askableDescriptions,
 	decompositionDescriptions,
 	EFFECTS_BY_INTENT,
 	effectsOf,
 	INTENT_DESCRIPTIONS,
 	intentIds,
-	layaDescriptions,
 	needsTheWords,
 	PRECONDITIONS_BY_INTENT,
 	preconditionsOf,
@@ -32,6 +32,7 @@ export {
 	LIST_EMPTY,
 	LIST_READ,
 	LISTED_ITEMS,
+	namedReader,
 	REMOVED_ITEMS,
 	SCOPE_ALL,
 	scopeFacts,

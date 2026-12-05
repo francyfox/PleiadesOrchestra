@@ -84,7 +84,7 @@ export interface HistoryStore {
 /**
  * What a recorded call was for. `translate` is only in old rows (the retired
  * Opus-MT translator): kept readable, never written. `classify` is
- * the message's intent being decided: by Laya, the site's memory or the words
+ * the message's intent being decided: by the decision model, the site's memory or the words
  * (`provider` says which).
  */
 export type LlmCallKind =

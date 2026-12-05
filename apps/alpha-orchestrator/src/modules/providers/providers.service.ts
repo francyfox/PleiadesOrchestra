@@ -75,7 +75,7 @@ function dropLegacyTranslator(raw: unknown): unknown {
 /**
  * A model server from `configs/providers.toml`. `baseUrl` is the OpenAI-compatible
  * endpoint (language models); `decisionsUrl` is where its decision models are
- * asked: a root without `/v1` (Laya, TypeSafe Jev: `POST {root}/v1/systemone`)
+ * asked: a root without `/v1` (d3, TypeSafe Jev: `POST {root}/v1/systemone`)
  * or a URL ending in `/decisions` (OpenRouter), default `baseUrl`.  */
 export interface Provider {
 	id: string;

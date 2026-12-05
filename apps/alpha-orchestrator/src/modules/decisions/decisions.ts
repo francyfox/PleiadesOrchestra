@@ -6,7 +6,7 @@ import type {
 import { Elysia } from "elysia";
 import { DecisionsBody, DecisionsResult } from "./decisions.schema.ts";
 
-/** `POST /v1/decisions` — typed-decision questions answered by the decision agent (Laya). Questions and answers use the AI SDK's decision shapes: `choice` / `score` / `boolean`. */
+/** `POST /v1/decisions` — typed-decision questions answered by the decision agent (the gamma slot). Questions and answers use the AI SDK's decision shapes: `choice` / `score` / `boolean`. */
 export function decisionsRoutes(decisionAgent: DecisionAgent) {
 	return new Elysia({ tags: ["Transport"] }).post(
 		"/v1/decisions",
@@ -25,7 +25,7 @@ export function decisionsRoutes(decisionAgent: DecisionAgent) {
 			detail: {
 				summary: "Answer typed decision questions",
 				description:
-					"Questions are answered by the decision agent (Laya); question and answer shapes are the AI SDK's `choice` / `score` / `boolean`.",
+					"Questions are answered by the gamma slot; question and answer shapes are the AI SDK's `choice` / `score` / `boolean`.",
 			},
 		},
 	);

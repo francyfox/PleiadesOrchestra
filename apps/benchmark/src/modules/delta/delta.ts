@@ -71,22 +71,15 @@ export function createDelta(deps: {
 
 	/**
 	 * The arguments field by field (delta.service.ts): which optional fields,
-	 * then one call per field. `prefilled` came from elsewhere (Laya) and is
-	 * neither asked for nor filled again; `skip` are fields that other step
-	 * decided to leave out.
+	 * then one call per field.
 	 */
-	async function fillByField(
-		testCase: Case,
-		options: { prefilled?: Record<string, unknown>; skip?: string[] } = {},
-	): Promise<Filled> {
-		const prefilled = options.prefilled ?? {};
-		const skip = [...Object.keys(prefilled), ...(options.skip ?? [])];
+	async function fillByField(testCase: Case): Promise<Filled> {
 		const calls: Called[] = [];
 		let chosen: string[] = [];
-		const optional = optionalFields(testCase.tool, skip);
+		const optional = optionalFields(testCase.tool);
 		if (optional.length > 0) {
 			const call = await fill(
-				choiceMessages(testCase, skip),
+				choiceMessages(testCase),
 				choiceSchema(optional),
 				CHOICE_MAX_TOKENS,
 			);
@@ -94,8 +87,8 @@ export function createDelta(deps: {
 			const answer = parseAnswer(call.text) as { fill?: unknown } | undefined;
 			chosen = Array.isArray(answer?.fill) ? answer.fill.map(String) : [];
 		}
-		const args: Record<string, unknown> = { ...prefilled };
-		for (const name of fieldsToFill(testCase.tool, chosen, skip)) {
+		const args: Record<string, unknown> = {};
+		for (const name of fieldsToFill(testCase.tool, chosen)) {
 			const call = await fill(
 				fieldMessages(testCase, name, args),
 				fieldSchema(testCase.tool, name),

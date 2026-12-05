@@ -14,7 +14,6 @@
  * running orchestrator's.
  */
 import { intentFromMessageCues, SHOP_TAXONOMY } from "@repo/intent-presets";
-import { createDecisionAgent } from "#core/decision-agent";
 import { createFunctionCallAgent } from "#core/function-call-agent";
 import { decompositionDescriptions } from "#core/goap/index";
 import { effectsOf } from "#core/goap/intent-taxonomy";
@@ -31,15 +30,9 @@ import {
 import { classifyToolIntent } from "#core/goap/webmcp-actions";
 import { ANSWER_CASES, type AnswerCase } from "./answers-cases.ts";
 import { TOOL_CHOICE_SITES } from "./choose-tool-cases.ts";
+import { evalDecisionAgent } from "./decision-from-env.ts";
 
-const decision = createDecisionAgent({
-	baseURL: process.env.DECISION_BASE_URL ?? "http://localhost:8090",
-	apiKey: process.env.DECISION_API_KEY ?? "",
-	...(process.env.DECISION_MODEL
-		? { modelId: process.env.DECISION_MODEL }
-		: {}),
-	telemetry: { logLlmState() {}, logMessageEvent() {} } as never,
-});
+const decision = evalDecisionAgent();
 const effort = process.env.UNDERSTAND_REASONING_EFFORT;
 const understand = createFunctionCallAgent({
 	baseURL: process.env.UNDERSTAND_BASE_URL ?? "http://localhost:8080/v1",

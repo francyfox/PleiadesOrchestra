@@ -2,11 +2,11 @@ import { describe, expect, test } from "bun:test";
 import {
 	decideInRounds,
 	estimateTokens,
-	LAYA_HEAD_TOKENS,
+	HEAD_TOKENS,
 	planChoiceRounds,
 } from "#core/choice-rounds";
 import type { DecisionAgent, DecisionQuestion } from "#core/decision-types";
-import { LAYA_INTENT_DESCRIPTIONS } from "#core/goap/intent-taxonomy";
+import { ASKABLE_INTENT_DESCRIPTIONS } from "#core/goap/intent-taxonomy";
 import {
 	MESSAGE_INTENT_CRITERIA,
 	MESSAGE_INTENT_INSTRUCTIONS,
@@ -191,10 +191,10 @@ describe("decideInRounds", () => {
 	});
 });
 
-describe("the intent questions fit Laya's budget round by round", () => {
+describe("the intent questions fit the decision model's budget round by round", () => {
 	const cases = [
 		["message intent", MESSAGE_INTENT_INSTRUCTIONS, MESSAGE_INTENT_CRITERIA],
-		["tool intent", TOOL_INTENT_INSTRUCTIONS, LAYA_INTENT_DESCRIPTIONS],
+		["tool intent", TOOL_INTENT_INSTRUCTIONS, ASKABLE_INTENT_DESCRIPTIONS],
 	] as const;
 	for (const [name, instructions, criteria] of cases) {
 		test(name, () => {
@@ -210,7 +210,7 @@ describe("the intent questions fit Laya's budget round by round", () => {
 					estimateTokens(`choice question: ${instructions}`) +
 					carried +
 					fresh.reduce((sum, key) => sum + costOf(key), 0);
-				expect(used).toBeLessThanOrEqual(LAYA_HEAD_TOKENS);
+				expect(used).toBeLessThanOrEqual(HEAD_TOKENS);
 				expect(fresh.length + (i > 0 ? 1 : 0)).toBeLessThanOrEqual(10);
 			}
 		});

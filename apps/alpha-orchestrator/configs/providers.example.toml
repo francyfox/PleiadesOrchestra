@@ -39,13 +39,14 @@ types = ["decision"]
 # temperature = 0
 # reasoning_effort = "none"   # Qwen3 on Ollama "thinks" into {} otherwise
 
-# Decision agent (gamma-decision): models of type "decision"; base_url (or decisions_url) is the root without /v1.
-# [providers.laya]
-# name = "Laya (local)"
-# base_url = "http://gamma-decision:8080"
+# Decision slot (gamma-decision): models of type "decision"; base_url (or decisions_url) is the root without /v1.
+# While it has no model, delta answers the decisions.
+# [providers.d3]
+# name = "d3 (own server)"
+# base_url = "http://192.168.100.39:8091"
 #
-# [[providers.laya.models]]
-# id = "laya"
+# [[providers.d3.models]]
+# id = "d3-lite"
 # types = ["decision"]
 #
 # TypeSafe's hosted Jev, same protocol.

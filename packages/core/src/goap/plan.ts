@@ -90,7 +90,7 @@ interface FrontierNode {
  * Regressive (backward-chaining) GOAP search: starts from `goal` and walks
  * backward toward `state`, picking actions whose effects resolve currently
  * unsatisfied facts. Cheapest total-cost plan wins (uniform-cost search, not
- * plain BFS) — that's what makes the planner actually prefer a cheap Laya
+ * plain BFS) — that's what makes the planner actually prefer a cheap decision
  * classification over an expensive albedo generation when both would work,
  * per the plan doc's cost model. Frontier is a binary heap (FIFO among equal
  * costs, so ties resolve exactly as the old linear scan did); fact sets are

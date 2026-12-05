@@ -21,9 +21,9 @@ const performanceContent = {
 				kk: "beta-text: ұзын хабарлама бөлігінің конспектісі",
 			}),
 			classify: t({
-				ru: "определение намерения: Laya, память сайта или слова",
-				en: "intent decision: Laya, the site's memory or words",
-				kk: "ниетті анықтау: Laya, сайт жады немесе сөздер",
+				ru: "определение намерения: модель решений, память сайта или слова",
+				en: "intent decision: a decision model, the site's memory or words",
+				kk: "ниетті анықтау: шешім моделі, сайт жады немесе сөздер",
 			}),
 			decision: t({
 				ru: "gamma-decision: typed decision",

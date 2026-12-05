@@ -26,7 +26,7 @@ function setup() {
 }
 
 describe("learnIntent", () => {
-	test("a label from Laya waits as pending and decides nothing", () => {
+	test("a label from the decision model waits as pending and decides nothing", () => {
 		const { db, shop } = setup();
 		learnIntent(db, {
 			channelId: shop,
@@ -42,7 +42,7 @@ describe("learnIntent", () => {
 			sample: "Buy one cheese!",
 			textKey: "buy one cheese",
 			intent: "addToCart",
-			source: "laya",
+			source: "model",
 			status: "pending",
 			seenCount: 1,
 			channelName: "Shop",
@@ -50,7 +50,7 @@ describe("learnIntent", () => {
 		expect(approvedExamples(db, shop)).toEqual([]);
 	});
 
-	test("a Laya label at or above the threshold is approved on its own, marked auto, and joins the model", () => {
+	test("a decision model label at or above the threshold is approved on its own, marked auto, and joins the model", () => {
 		const { db, shop } = setup();
 		const base = { channelId: shop, planRunId: null, now: 10 };
 		learnIntent(db, {
@@ -72,7 +72,7 @@ describe("learnIntent", () => {
 		const byText = Object.fromEntries(items.map((row) => [row.sample, row]));
 		expect(byText["add milk to my cart"]).toMatchObject({
 			status: "approved",
-			source: "laya",
+			source: "model",
 			approvedBy: "auto",
 			confidence: 0.85,
 		});

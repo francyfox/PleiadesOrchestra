@@ -14,25 +14,23 @@ import {
 import { reportTokens } from "#core/usage-collector";
 
 export interface DecisionAgentConfig {
-	/** `gamma-decision` root, without `/v1` (the TypeSafe client appends it); a URL ending in `/decisions` (OpenRouter) is posted to as it is. */
+	/** The decision server's root, without `/v1` (the TypeSafe client appends it); a URL ending in `/decisions` (OpenRouter) is posted to as it is. */
 	baseURL: string;
 	apiKey: string;
-	/** Model name sent in the request body (`laya` by default); an external Laya server may serve it under another name. */
+	/** Model name sent in the request body (`systemone` by default). */
 	modelId?: string;
-	/** Name the telemetry reports for the provider ("laya" by default; the picked provider's id otherwise). */
+	/** Name the telemetry reports for the provider ("gamma" by default; the picked provider's id otherwise). */
 	provider?: string;
-	/** Any AI SDK decision model; defaults to `gamma-decision` over HTTP. */
+	/** Any AI SDK decision model; defaults to the `/v1/systemone` server at `baseURL`. */
 	model?: Experimental_DecisionModel;
 	fetchImpl?: typeof fetch;
 	telemetry?: ReturnType<typeof createTelemetry>;
 }
 
 /**
- * `DecisionAgent` over the AI SDK's `experimental_decide`. By default the
- * model is `@ai-sdk/typesafe-ai` pointed at `gamma-decision`'s
- * `POST /v1/systemone` — the ONNX inference stays isolated in
- * `apps/gamma-decision`, nothing from `@receptron/laya` is pulled in here.
- * Callers may inject any other decision model (an in-process Laya, a mock).
+ * `DecisionAgent` over the AI SDK's `experimental_decide`: by default
+ * `@ai-sdk/typesafe-ai` pointed at a `POST /v1/systemone` server (the gamma
+ * slot's model). Callers may inject any other decision model (a mock).
  *
  * Same telemetry contract as `createAgent` (`logLlmState` per call, success
  * and failure): `Agent` and `DecisionAgent` are both "agent" ports and
@@ -52,12 +50,10 @@ export function createDecisionAgent(
 			fetch: wholeEndpoint
 				? (((_url, init) => send(config.baseURL, init)) as typeof fetch)
 				: send,
-		}).decisionModel(config.modelId ?? "laya");
+		}).decisionModel(config.modelId ?? "systemone");
 	const telemetry = config.telemetry ?? defaultTelemetry;
-	const provider = config.provider ?? "laya";
-	const modelName = config.provider
-		? (config.modelId ?? "systemone")
-		: "laya-system-one";
+	const provider = config.provider ?? "gamma";
+	const modelName = config.modelId ?? "systemone";
 
 	return {
 		async decide(
