@@ -33,18 +33,18 @@ export interface ReplyDeps {
 	/** Split a message of several tasks with delta even on a channel without intent sets. */
 	severalTasks?: (channelId: string) => boolean;
 	/**
-	 * What a channel's presets merge into: the intents Laya picks from, what a tool
+	 * What a channel's presets merge into: the intents the decision model picks from, what a tool
 	 * of each needs and gives, the word rules and the guards. The shop's when unset.
 	 */
 	taxonomy?: (channelId: string) => Taxonomy;
-	/** What each site's classifier has been taught; asked before Laya. */
+	/** What each site's classifier has been taught; asked before the decision model. */
 	intentMemory?: IntentMemory;
 	/**
-	 * Laya's intent answers with (calibrated) confidence from here up are
+	 * The decision model's intent answers with confidence from here up are
 	 * stored as approved (`approvedBy: "auto"`) and taught to the site's memory;
 	 * below, or unset, they wait for a person.
 	 */
-	layaAutoApproveConfidence?: number;
+	decisionAutoApproveConfidence?: number;
 	/** `delta-function-call`: fills in WebMCP tool arguments as JSON; unset = built from facts. */
 	functionCallAgent?: FunctionCallAgent;
 	/** `alpha-understand`: message -> English + tasks with products and counts in one call; unset or failing = the message goes on as typed. */

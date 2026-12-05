@@ -1,9 +1,9 @@
 /** Facts of the planner's world: a flat key to value bag (the same shape as core's `WorldState`). */
 export type Facts = Record<string, string | number | boolean>;
 
-/** One intent of a set: what it means (for Laya), what a tool of it needs and gives, and how it is guarded. */
+/** One intent of a set: what it means (for the decision model), what a tool of it needs and gives, and how it is guarded. */
 export interface IntentDef {
-	/** One short English line; Laya shares one 192-token budget between all options of a question. */
+	/** One short English line; a small decision model shares one 192-token budget between all options of a question. */
 	description: string;
 	/** Facts that must hold before a tool of this intent runs (the order of steps comes from these). */
 	preconditions: Facts;

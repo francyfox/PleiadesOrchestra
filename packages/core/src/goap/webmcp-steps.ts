@@ -243,7 +243,7 @@ const PARAMETER_WORDS: Record<
 	},
 };
 
-/** The `describe` of the Laya step that picks a value for `parameter`. */
+/** The `describe` of the decision model step that picks a value for `parameter`. */
 export function describeParameterChoice(
 	parameter: string,
 ): NonNullable<GoapAction["describe"]> {

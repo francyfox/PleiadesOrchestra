@@ -3,8 +3,8 @@ import type { MessageIntent } from "#core/goap/message-intent";
 /**
  * What a site has taught the classifier: messages (in English) a person
  * approved, each with the intent they stand for. The model built from them
- * answers the same questions Laya is asked, in microseconds; where it is not
- * sure it says nothing and Laya is asked as before. Nothing here is written
+ * answers the same questions the decision model is asked, in microseconds; where it is not
+ * sure it says nothing and the decision model is asked as before. Nothing here is written
  * by hand for a particular shop — a new site starts with no examples and
  * learns its own words.
  */

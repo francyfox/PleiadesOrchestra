@@ -243,7 +243,7 @@ describe("buildRequestView", () => {
 						planRunId: "r1",
 						actionName: "classify",
 						kind: "classify",
-						provider: "laya",
+						provider: "gamma",
 						model: "gamma-decision",
 						inputTokens: null,
 						outputTokens: null,
@@ -278,7 +278,7 @@ describe("buildRequestView", () => {
 		});
 		expect(classify?.detail.intent).toBe("addToCart");
 		expect(classify?.detail.calls[0]).toMatchObject({
-			provider: "laya",
+			provider: "gamma",
 			choices: [
 				{
 					question: "intent",

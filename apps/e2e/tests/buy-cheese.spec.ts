@@ -3,7 +3,7 @@ import { expect, test } from "@playwright/test";
 /**
  * The «купи 1 сыр» scenario through the real stack: the Basketful demo shop
  * (`apps/shopping-cart-webmcp`, vite on :5173, widget configured by its
- * `.env.local`) → widget → alpha-orchestrator → Laya picks the tools,
+ * `.env.local`) → widget → alpha-orchestrator → the decision model picks the tools,
  * delta-function-call writes their arguments → the demo's real WebMCP tools
  * run in Chrome. Needs `docker compose up` and `bun run dev` of the demo, so it
  * is opt-in: `REAL_STACK=1 bunx playwright test buy-cheese`.

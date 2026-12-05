@@ -493,7 +493,7 @@ export interface ProductRequestActionConfig {
  * model that turns «купи 1 сыр» into `query` = "cheese", `quantity` = 1. Tool
  * actions read those two facts by name when they build their arguments. An
  * LLM step because the query may need translating into the catalog's language,
- * which Laya (typed answers only) cannot do. The reply is parsed, never
+ * which the decision model (typed answers only) cannot do. The reply is parsed, never
  * streamed to the user.
  */
 export function createProductRequestAction(

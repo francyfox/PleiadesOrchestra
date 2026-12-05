@@ -6,8 +6,6 @@ import { config } from "../config/config.service.ts";
 import { DELTA_MODEL } from "../delta/delta.model.ts";
 import { connectServer, startServer } from "../delta/delta.server.ts";
 import { createDelta } from "../delta/delta.ts";
-import { loadLaya } from "../laya/laya.ts";
-import type { LoadedLaya } from "../laya/laya.types.ts";
 import { resultPath } from "../report/report.service.ts";
 import { progressLine } from "../report/report.view.ts";
 import { COMPLEX_CASES } from "./tools.cases.ts";
@@ -21,11 +19,9 @@ import { legend, renderComplexCase, renderComplexTable } from "./tools.view.ts";
 // by field (delta.service.ts); shown as request → arguments with the source words
 // coloured by kind, then one table.
 //
-//   bun tools [--laya] [--laya-threads N] [--threads N] [--gpu]
+//   bun tools [--threads N] [--gpu]
 //             [--output x.json]  (default results/tools/<timestamp>.json)
 //
-// --laya: enums and booleans go to Laya (laya.ts), delta fills the rest.
-// In this process on CPU, or over HTTP when LAYA_BASE_URL is set (.env).
 //
 // CPU by default, 4 threads: GPU numbers only mean something on a machine
 // whose GPU holds the whole model (the dev iGPU has 0.5 GB). Requests are in
@@ -42,13 +38,6 @@ export default defineCommand({
 	name: "tools",
 	description: "Delta: how well its model fills in tool call arguments",
 	options: {
-		laya: flag("Enums and booleans by Laya, the rest by delta"),
-		"laya-threads": option(z.coerce.number().int().min(0).default(4), {
-			description: "onnxruntime threads for Laya (0 = its default; default 4)",
-		}),
-		"laya-repo": option(z.string().default("receptron/laya-onnx"), {
-			description: "Hugging Face repo of Laya's ONNX bundle",
-		}),
 		threads: option(z.coerce.number().int().min(1).default(4), {
 			description: "CPU threads for llama-server (default 4)",
 		}),
@@ -61,27 +50,14 @@ export default defineCommand({
 	},
 	handler: async ({ flags }) => {
 		const { threads, gpu, output } = flags;
-		const layaThreads = flags["laya-threads"];
 		const gpuLayers = gpu ? 99 : 0;
 		const remote = config.DELTA_BASE_URL;
 		const model = (remote && config.DELTA_MODEL) || DELTA_MODEL.id;
-		const id = flags.laya ? `${model} + Laya` : model;
 
 		process.stderr.write(`🧪 ${COMPLEX_CASES.length} cases\n`);
 		const progress = progressLine();
-		let laya: LoadedLaya | undefined;
 		let results: ComplexResult[] = [];
 		try {
-			if (flags.laya) {
-				if (!config.LAYA_BASE_URL)
-					progress.update(`🧠 Loading Laya (${layaThreads} threads)`);
-				laya = await loadLaya({
-					baseUrl: config.LAYA_BASE_URL,
-					apiKey: config.LAYA_API_KEY,
-					repo: flags["laya-repo"],
-					threads: layaThreads,
-				});
-			}
 			progress.update(
 				remote
 					? `🔌 Connecting to ${remote}`
@@ -103,7 +79,6 @@ export default defineCommand({
 					createDelta({ endpoint: server }),
 					COMPLEX_CASES,
 					{
-						laya,
 						onCase: (at, total, caseId) =>
 							progress.update(`⏳ ${at}/${total} ${caseId}`),
 					},
@@ -111,13 +86,11 @@ export default defineCommand({
 			} finally {
 				await server.stop();
 			}
-			progress.done(`✅ ${id}: done`);
+			progress.done(`✅ ${model}: done`);
 		} catch (error) {
 			progress.done(`💥 ${error instanceof Error ? error.message : error}`);
 			process.exitCode = 1;
 			return;
-		} finally {
-			await laya?.close();
 		}
 
 		const summary = summarizeComplex(results);
@@ -128,7 +101,7 @@ export default defineCommand({
 				return result ? renderComplexCase(testCase, result) : "";
 			}).join("\n\n"),
 		);
-		console.log(renderComplexTable(id, summary));
+		console.log(renderComplexTable(model, summary));
 
 		{
 			const path = resultPath("tools", "json", output);
@@ -137,16 +110,11 @@ export default defineCommand({
 				JSON.stringify(
 					{
 						at: new Date().toISOString(),
-						model: id,
+						model,
 						// Remote: the server's own settings, not the flags.
 						server: remote ?? "local",
 						gpuLayers: remote ? undefined : gpuLayers,
 						threads: remote ? undefined : threads,
-						laya: !flags.laya
-							? undefined
-							: config.LAYA_BASE_URL
-								? { server: config.LAYA_BASE_URL }
-								: { threads: layaThreads, loadMs: laya?.loadMs },
 						summary,
 						results,
 					},

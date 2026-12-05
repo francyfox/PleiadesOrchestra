@@ -17,6 +17,7 @@ import { RunBinding } from "../run-binding/run-binding.ts";
 import {
 	AgentSettingsError,
 	createAgentSettings,
+	decisionTarget,
 } from "./agent-settings.service.ts";
 
 const ENV = {
@@ -36,9 +37,9 @@ const ENV = {
 		model: "vikhr",
 	},
 	"gamma-decision": {
-		baseUrl: "http://laya:8090",
+		baseUrl: "http://decider:8090",
 		apiKey: "",
-		model: "laya",
+		model: "decider",
 	},
 };
 
@@ -50,12 +51,12 @@ api_key = "$LLM_API_KEY"
 models = [{ id = "vikhr", temperature = 0.3 }]
 `;
 
-// Decision providers speak systemone: the local Laya and TypeSafe's hosted Jev.
+// Decision providers speak systemone: an own server and TypeSafe's hosted Jev.
 const SYSTEMONE = `
-[providers.laya]
-base_url = "http://laya:8090"
+[providers.decider]
+base_url = "http://decider:8090"
 type = "systemone"
-models = [{ id = "laya" }]
+models = [{ id = "decider" }]
 
 [providers.typesafe]
 base_url = "https://api.typesafe.ai"
@@ -465,5 +466,34 @@ models = [{ id = "qwen/qwen3-30b", types = ["language", "image"] }, { id = "liqu
 			(await app.handle(admin("/agents/beta-text", { key: "transport-key" })))
 				.status,
 		).toBe(401);
+	});
+});
+
+describe("decisionTarget", () => {
+	const settings = (baseUrl: string, model: string) => ({
+		baseUrl,
+		apiKey: "",
+		model,
+		extraBody: {},
+	});
+	const over = (gammaUrl: string) =>
+		decisionTarget((id) =>
+			id === "gamma-decision"
+				? settings(gammaUrl, "d3")
+				: settings("http://delta/v1", "small"),
+		);
+
+	test("the gamma slot's model when it has a server", () => {
+		expect(over("http://d3:8090")).toMatchObject({
+			delta: false,
+			settings: { model: "d3" },
+		});
+	});
+
+	test("delta while gamma has none", () => {
+		expect(over("")).toMatchObject({
+			delta: true,
+			settings: { model: "small" },
+		});
 	});
 });

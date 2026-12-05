@@ -17,7 +17,7 @@ const textOf = (result: { content: { text?: string }[] }) =>
 /**
  * The baseline: beta's model with the shop's tools as plain function calling,
  * the usual agent loop (the model picks a tool, reads its answer, again) up to
- * `maxSteps` model calls. No planner, no Laya, no delta. Asked through the
+ * `maxSteps` model calls. No planner, no delta. Asked through the
  * orchestrator's `POST /v1/chat/completions`, so it is the very model the
  * orchestrator replies with.
  */

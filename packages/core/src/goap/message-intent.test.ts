@@ -45,7 +45,7 @@ describe("classifyMessageIntentDetailed", () => {
 		confidence: 0.97,
 	});
 
-	test("what the site's memory knows is answered without asking Laya", async () => {
+	test("what the site's memory knows is answered without asking the decision model", async () => {
 		const decisionAgent = fakeDecisionAgent(choiceAnswer("search"));
 		const asked: string[] = [];
 
@@ -67,12 +67,12 @@ describe("classifyMessageIntentDetailed", () => {
 			source: "memory",
 			confidence: 0.97,
 		});
-		// The memory is asked about the English text, as Laya would be.
+		// The memory is asked about the English text, as the decision model would be.
 		expect(asked).toEqual(["put the jacket in the cart"]);
 		expect(decisionAgent.capturedState).toBeUndefined();
 	});
 
-	test("without a memory answer Laya decides, and the verdict says so", async () => {
+	test("without a memory answer the decision model decides, and the verdict says so", async () => {
 		const decisionAgent = fakeDecisionAgent(choiceAnswer("search"));
 
 		const verdict = await classifyMessageIntentDetailed(
@@ -81,13 +81,13 @@ describe("classifyMessageIntentDetailed", () => {
 			"something tasty for tea",
 		);
 
-		expect(verdict).toMatchObject({ intent: "search", source: "laya" });
+		expect(verdict).toMatchObject({ intent: "search", source: "model" });
 		expect(decisionAgent.capturedState).toEqual({
 			message: "something tasty for tea",
 		});
 	});
 
-	test("a Laya verdict carries the chosen option's probability as its confidence", async () => {
+	test("a decision model verdict carries the chosen option's probability as its confidence", async () => {
 		const decisionAgent = fakeDecisionAgent({
 			type: "choice",
 			choice: "search",
@@ -112,18 +112,18 @@ describe("classifyMessageIntentDetailed", () => {
 		expect(verdict.confidence).toBeUndefined();
 	});
 
-	test("guarded rules: only the words of checkout/removal are taken from rules, everything else goes to memory and Laya", async () => {
+	test("guarded rules: only the words of checkout/removal are taken from rules, everything else goes to memory and the decision model", async () => {
 		const decisionAgent = fakeDecisionAgent(choiceAnswer("search"));
 
-		// «купи 1 сыр» is a plain rule hit in the default mode; guarded, Laya decides.
+		// «купи 1 сыр» is a plain rule hit in the default mode; guarded, the decision model decides.
 		expect(
 			await classifyMessageIntentDetailed(
 				{ decisionAgent, rules: "guarded" },
 				"купи 1 сыр",
 			),
-		).toMatchObject({ intent: "search", source: "laya" });
+		).toMatchObject({ intent: "search", source: "model" });
 
-		// But «оформи заказ» is still decided by its words, before memory and Laya.
+		// But «оформи заказ» is still decided by its words, before memory and the decision model.
 		const verdict = await classifyMessageIntentDetailed(
 			{ decisionAgent, rules: "guarded", memory: () => hit("addToCart") },
 			"оформи заказ",
@@ -131,10 +131,10 @@ describe("classifyMessageIntentDetailed", () => {
 		expect(verdict).toMatchObject({ intent: "checkout", source: "words" });
 	});
 
-	test("a Laya that fails costs the answer, not the message: the words decide, else chat", async () => {
+	test("a decision model that fails costs the answer, not the message: the words decide, else chat", async () => {
 		const decisionAgent: DecisionAgent = {
 			async decide() {
-				throw new Error("laya is down");
+				throw new Error("decider is down");
 			},
 		};
 
@@ -152,7 +152,7 @@ describe("classifyMessageIntentDetailed", () => {
 		).toMatchObject({ intent: "chat", source: "fallback" });
 	});
 
-	test("the default mode still takes every word rule before memory and Laya", async () => {
+	test("the default mode still takes every word rule before memory and the decision model", async () => {
 		const decisionAgent = fakeDecisionAgent(choiceAnswer("search"));
 
 		expect(
@@ -165,7 +165,7 @@ describe("classifyMessageIntentDetailed", () => {
 });
 
 describe("classifyMessageIntent", () => {
-	test("returns Laya's tool intent for a message no word decides", async () => {
+	test("returns the decision model's tool intent for a message no word decides", async () => {
 		const decisionAgent = fakeDecisionAgent(choiceAnswer("addToCart"));
 
 		const intent = await classifyMessageIntent(
@@ -179,18 +179,18 @@ describe("classifyMessageIntent", () => {
 	test("passes only the message through (no page, no language) and offers chat plus every tool intent as criteria", async () => {
 		const decisionAgent = fakeDecisionAgent(choiceAnswer("chat"));
 
-		// No lexical cue in it: Laya decides.
+		// No lexical cue in it: the decision model decides.
 		await classifyMessageIntent(
 			{ decisionAgent },
 			"сколько будет два плюс два?",
 		);
 
-		// The page the visitor is on used to be sent along; Laya then answered
+		// The page the visitor is on used to be sent along; the decision model then answered
 		// "привет" with `navigate` and «купи 1 сыр» with `checkout`.
 		expect(decisionAgent.capturedState).toEqual({
 			message: "сколько будет два плюс два?",
 		});
-		// Described options, not bare labels: Laya mixed "go to the market" up with checkout.
+		// Described options, not bare labels: the decision model mixed "go to the market" up with checkout.
 		const criteria = decisionAgent.capturedCriteria as Record<string, string>;
 		expect(Object.keys(criteria)).toContain("chat");
 		expect(Object.keys(criteria)).toContain("addToCart");
@@ -198,7 +198,7 @@ describe("classifyMessageIntent", () => {
 		expect(criteria.chooseStore).toContain("store");
 	});
 
-	test("a message whose words say what it wants is sorted without asking Laya", async () => {
+	test("a message whose words say what it wants is sorted without asking the decision model", async () => {
 		const decisionAgent = fakeDecisionAgent(choiceAnswer("removeFromCart"));
 
 		const intent = await classifyMessageIntent({ decisionAgent }, "купи 1 сыр");
@@ -207,7 +207,7 @@ describe("classifyMessageIntent", () => {
 		expect(decisionAgent.capturedState).toBeUndefined();
 	});
 
-	test("Laya alone can never start a checkout or empty the cart: those need the words for it", async () => {
+	test("the decision model alone can never start a checkout or empty the cart: those need the words for it", async () => {
 		for (const risky of ["checkout", "removeFromCart"]) {
 			const decisionAgent = fakeDecisionAgent(choiceAnswer(risky));
 
@@ -221,7 +221,7 @@ describe("classifyMessageIntent", () => {
 		}
 	});
 
-	test("Laya's other answers stand when no word decides", async () => {
+	test("the decision model's other answers stand when no word decides", async () => {
 		const decisionAgent = fakeDecisionAgent(choiceAnswer("search"));
 
 		const intent = await classifyMessageIntent(
@@ -232,7 +232,7 @@ describe("classifyMessageIntent", () => {
 		expect(intent).toBe("search");
 	});
 
-	test("cues: false asks Laya for everything (to measure it alone)", async () => {
+	test("cues: false asks the decision model for everything (to measure it alone)", async () => {
 		const decisionAgent = fakeDecisionAgent(choiceAnswer("search"));
 
 		const intent = await classifyMessageIntent(
@@ -272,7 +272,7 @@ describe("classifyMessageIntent", () => {
 });
 
 describe("classifyMessageIntent with an English translation", () => {
-	test("Laya is given the English text, not the original", async () => {
+	test("the decision model is given the English text, not the original", async () => {
 		const decisionAgent = fakeDecisionAgent(choiceAnswer("search"));
 
 		const intent = await classifyMessageIntent(
@@ -382,7 +382,7 @@ describe("goalForIntent", () => {
 });
 
 describe("the message-intent question", () => {
-	test("is one Laya call of at most 10 options, without the intents only words may decide", async () => {
+	test("is one decision call of at most 10 options, without the intents only words may decide", async () => {
 		let calls = 0;
 		let options: string[] = [];
 		const agent: DecisionAgent = {

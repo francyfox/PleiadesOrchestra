@@ -31,7 +31,7 @@ Take the first option that fully works:
 
 Never cut: validation at trust boundaries, error handling that prevents data loss, security, accessibility, the calibration real hardware needs, anything the user asked for.
 
-PleiadesOrchestra: a Turborepo monorepo (Bun workspaces, hexagonal style) of small agent-shaped services that orchestrate small local models with a GOAP planner. Services are named after Pleiades Six Stars maids with greek-letter role prefixes (`alpha-orchestrator`, `beta-text`, `gamma-decision`, `delta-function-call`). Design notes, contracts and plans: `docs/trust/drafts/` (English only, not published on the site). Failures and architecture changes: `docs/trust/drafts/lessons-learned.md`.
+PleiadesOrchestra: a Turborepo monorepo (Bun workspaces, hexagonal style) of small agent-shaped services that orchestrate small local models with a GOAP planner. Services are named after Pleiades Six Stars maids with greek-letter role prefixes (`alpha-orchestrator`, `beta-text`, `delta-function-call`). Design notes, contracts and plans: `docs/trust/drafts/` (English only, not published on the site). Failures and architecture changes: `docs/trust/drafts/lessons-learned.md`.
 
 ## Commands
 
@@ -40,7 +40,7 @@ Run from the repo root (Turborepo fans out per package; `test` depends on `^buil
 - `bun install` — required again after renaming/moving any `apps/*` or `packages/*` directory (relinks workspace symlinks).
 - `bun run test` / `bun run lint` / `bun run check-types` / `bun run build` — all workspaces via turbo. `lint:fix` and `format` run Biome over the whole tree.
 - Single package: `bun --cwd apps/alpha-orchestrator test`. Single file/test: `bun test packages/core/src/goap/plan.test.ts` (add `-t "name"` to filter).
-- Run a service: `bun --cwd apps/<name> run dev` (watch) or `start`. Each has its own `.env` — copy from `.env.example`; `compose.yml` reads the root `.env` plus `apps/*/.env`. Whole stack: `docker compose up --build` (one service: `up -d --build <service>`). `COMPOSE_PROFILES` in the root `.env` picks which models run locally (`beta` = beta-text, `gamma` = gamma-decision, `delta` = delta-function-call); a model without its profile runs elsewhere, set its `*_BASE_URL`.
+- Run a service: `bun --cwd apps/<name> run dev` (watch) or `start`. Each has its own `.env` — copy from `.env.example`; `compose.yml` reads the root `.env` plus `apps/*/.env`. Whole stack: `docker compose up --build` (one service: `up -d --build <service>`). `COMPOSE_PROFILES` in the root `.env` picks which models run locally (`beta` = beta-text, `delta` = delta-function-call); a model without its profile runs elsewhere, set its `*_BASE_URL`.
 - `bun run test:beta-text` — builds and boots the real `llama-server` Docker image (~770MB model, up to 15 min). Not part of `bun run test`; don't run casually.
 - `bun run test:e2e` — builds the widget, then Playwright in `apps/e2e` (real browser; `bunx playwright install chromium` once). Not part of `bun run test`.
 - `bun run knip` — unused files/exports/dependencies (`knip.json`); use it to find dead code to delete.
@@ -62,7 +62,7 @@ The project is not built for a single shop. Sites may sell groceries, electronic
 
 ## Code style
 
-Angular-like modules in composition style (verified in `alpha-orchestrator`, `admin-api`, `gamma-decision`):
+Angular-like modules in composition style (verified in `alpha-orchestrator`, `admin-api`):
 
 - `src/index.ts` = composition root (config, real deps, `serve`). `src/app.ts` = `createApp(deps)`, wires controllers only; tests call `app.handle`. Features live in `src/modules/<name>/`, every file `<name>.<suffix>.ts`. A new feature is a new folder, not a file in a flat folder.
 - Suffixes: `<name>.ts` controller (Elysia plugin factory `<name>Routes(deps)`) or main class/factory; `.service.ts` logic as plain functions taking deps/values, testable without HTTP (domain errors live here); `.types.ts` shared interfaces/deps types; `.schema.ts` TypeBox wire DTOs (or Drizzle schema); `.instance.ts` runtime singleton (only `index.ts` and other `*.instance.ts` import it); `.testing.ts` test helpers; `.test.ts` tests next to the file; `.view.ts` rendering; `.command.ts` bunli command in CLI apps.

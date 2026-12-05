@@ -1,4 +1,9 @@
-import { collectTokens, createDecisionAgent } from "@repo/core";
+import {
+	collectTokens,
+	createDecisionAgent,
+	createDeltaDecisionAgent,
+	type DecisionAgent,
+} from "@repo/core";
 import { and, eq } from "drizzle-orm";
 import { publicEndpoint } from "../agents/agents.service.ts";
 import { agentSettings } from "../database/database.schema.ts";
@@ -87,9 +92,37 @@ export function providerOptionsOf(settings: EffectiveSettings) {
 	return Object.keys(options).length ? (options as any) : undefined;
 }
 
+/** Who answers the typed decisions: the gamma slot's model, or delta while gamma has none. */
+export function decisionTarget(effective: (id: AgentId) => EffectiveSettings) {
+	const gamma = effective("gamma-decision");
+	return gamma.baseUrl
+		? { delta: false, settings: gamma }
+		: { delta: true, settings: effective("delta-function-call") };
+}
+
+export function buildDecisionAgent(
+	{ delta, settings: s }: ReturnType<typeof decisionTarget>,
+	fetchImpl?: typeof fetch,
+): DecisionAgent {
+	const server = {
+		baseURL: s.baseUrl,
+		apiKey: s.apiKey,
+		provider: s.provider,
+		fetchImpl,
+	};
+	return delta
+		? createDeltaDecisionAgent({
+				...server,
+				model: s.model,
+				temperature: s.temperature,
+				providerOptions: providerOptionsOf(s),
+			})
+		: createDecisionAgent({ ...server, modelId: s.model });
+}
+
 export interface AgentSettingsDeps {
 	db: Db;
-	/** What each agent calls before a model is picked (LLM_*, FUNCTION_CALL_*, LAYA_*). */
+	/** What each agent calls before a model is picked (LLM_*, FUNCTION_CALL_*, DECISION_*). */
 	env: Record<AgentId, EnvServer>;
 	/** `configs/providers.toml`: the providers and models to pick from. */
 	providers: ProvidersConfig;
@@ -253,17 +286,13 @@ export function createAgentSettings(deps: AgentSettingsDeps) {
 				if (id === "gamma-decision") {
 					const fact = "Water is wet.";
 					const question = "Is the fact true?";
+					const target = decisionTarget((agent) => this.effective(agent));
 					const { value, tokens } = await collectTokens(() =>
-						createDecisionAgent({
-							baseURL: s.baseUrl,
-							apiKey: s.apiKey,
-							modelId: s.model,
-							fetchImpl: ((url, init) =>
-								fetchFn(url, {
-									...init,
-									signal: AbortSignal.timeout(30_000),
-								})) as typeof fetch,
-						}).decide(
+						buildDecisionAgent(target, ((url, init) =>
+							fetchFn(url, {
+								...init,
+								signal: AbortSignal.timeout(30_000),
+							})) as typeof fetch).decide(
 							{ fact },
 							{ ok: { type: "boolean", instructions: question } },
 						),

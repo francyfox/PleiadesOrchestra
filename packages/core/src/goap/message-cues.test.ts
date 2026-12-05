@@ -47,7 +47,7 @@ describe("intentFromCues", () => {
 		expect(intentFromCues("what is your address")).toBeUndefined();
 	});
 
-	test("no cue: undefined, so Laya decides", () => {
+	test("no cue: undefined, so the decision model decides", () => {
 		expect(intentFromCues("сколько будет два плюс два?")).toBeUndefined();
 		expect(intentFromCues("")).toBeUndefined();
 	});
@@ -60,7 +60,7 @@ describe("intentFromCues", () => {
 		expect(wrong).toEqual([]);
 	});
 
-	test("and it speaks for nearly everything — Laya is left the odd one", () => {
+	test("and it speaks for nearly everything — the decision model is left the odd one", () => {
 		const all = [...INTENT_CASES, ...INTENT_HOLDOUT];
 		const silent = all.filter((c) => intentFromCues(c.message) === undefined);
 		expect(silent.length / all.length).toBeLessThan(0.05);

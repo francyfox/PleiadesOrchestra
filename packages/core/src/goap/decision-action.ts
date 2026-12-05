@@ -15,11 +15,11 @@ export interface DecisionActionConfig {
 	/** Planner-time promise — what this action is expected to produce. Real execution may land on a different value for the same key (that's what the replanning executor is for), which is why this is a separate field from `toEffects` below, not derived from it. */
 	effects: Partial<WorldState>;
 	decisionAgent: DecisionAgent;
-	/** The single typed question this action asks Laya. */
+	/** The single typed question this action asks the decision model. */
 	question: DecisionQuestion;
 	/** Builds the `state` payload `decide()` needs from the live world state at execution time. */
 	toDecisionState: (state: WorldState) => DecisionState;
-	/** Maps Laya's real answer into observed world-state facts. */
+	/** Maps the decision model's real answer into observed world-state facts. */
 	toEffects: (answer: DecisionAnswer) => Partial<WorldState>;
 	/** Optional: records each `decide()` call as a `kind: "decision"` usage row (with the model's own token count when it reports one). */
 	usageRecorder?: UsageRecorder;
@@ -30,7 +30,7 @@ export interface DecisionActionConfig {
 
 /**
  * Wraps the existing `DecisionAgent` port (`packages/core/src/decision-agent.ts`,
- * unchanged) into a `GoapAction` — a Laya-action per the plan doc. One
+ * unchanged) into a `GoapAction` — a decision action per the plan doc. One
  * config = one fixed typed question, keyed by the action's own `name` in
  * the `decide()` call so a `runPlan` that happens to use several decision
  * actions never has their questions collide.
@@ -56,8 +56,8 @@ export function createDecisionAction(config: DecisionActionConfig): GoapAction {
 						typeof state.planRunId === "string" ? state.planRunId : undefined,
 					actionName: config.name,
 					kind: "decision",
-					provider: "laya",
-					model: "laya-system-one",
+					provider: "gamma",
+					model: "gamma-decision",
 					latencyMs: Date.now() - startedAt,
 					at: Date.now(),
 					...outcome,

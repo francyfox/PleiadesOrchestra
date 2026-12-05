@@ -12,7 +12,7 @@ describe("accuracyMark", () => {
 
 describe("metricTable", () => {
 	const table = metricTable(
-		["qwen3-1.7b", "qwen3-1.7b + Laya"],
+		["qwen3-1.7b", "qwen3-1.7b (GPU)"],
 		[
 			["Correct", ["🟡 66%", "🟢 90%"]],
 			["p50 ms", ["797", "412"]],
@@ -22,7 +22,7 @@ describe("metricTable", () => {
 		.filter((line) => line.startsWith("|"));
 
 	test("metrics down, one column per run", () => {
-		expect(table[0]).toContain("qwen3-1.7b + Laya");
+		expect(table[0]).toContain("qwen3-1.7b (GPU)");
 		expect(table.find((line) => line.includes("Correct"))).toContain("🟢 90%");
 		expect(table.find((line) => line.includes("p50 ms"))).toContain("412");
 	});

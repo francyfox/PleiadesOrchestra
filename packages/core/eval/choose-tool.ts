@@ -9,12 +9,11 @@
  * `options:<tool>`. Each tool's effects come from `classifyToolIntent`, as on
  * registration.
  *   bun run eval:choose-tool
- * Env: DECISION_BASE_URL (default http://localhost:8090; a URL ending in
+ * Env: DECISION_BASE_URL (unset: delta, FUNCTION_CALL_*; a URL ending in
  * `/decisions` is OpenRouter), DECISION_API_KEY, DECISION_MODEL; or
  * `albedo eval --name choose-tool` takes the running orchestrator's.
  */
 import { intentFromMessageCues, SHOP_TAXONOMY } from "@repo/intent-presets";
-import { createDecisionAgent } from "#core/decision-agent";
 import { effectsOf } from "#core/goap/intent-taxonomy";
 import {
 	askedOptions,
@@ -23,15 +22,9 @@ import {
 } from "#core/goap/tool-choice";
 import { classifyToolIntent } from "#core/goap/webmcp-actions";
 import { TOOL_CHOICE_SITES } from "./choose-tool-cases.ts";
+import { evalDecisionAgent } from "./decision-from-env.ts";
 
-const agent = createDecisionAgent({
-	baseURL: process.env.DECISION_BASE_URL ?? "http://localhost:8090",
-	apiKey: process.env.DECISION_API_KEY ?? "",
-	...(process.env.DECISION_MODEL
-		? { modelId: process.env.DECISION_MODEL }
-		: {}),
-	telemetry: { logLlmState() {}, logMessageEvent() {} } as never,
-});
+const agent = evalDecisionAgent();
 
 type Mode = "names only" | "descriptions" | "as shipped";
 const MODES: Mode[] = ["names only", "descriptions", "as shipped"];

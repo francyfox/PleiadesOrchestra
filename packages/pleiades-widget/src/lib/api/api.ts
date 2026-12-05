@@ -99,10 +99,10 @@ export interface WidgetApi {
 	/**
 	 * Registers this thread's current WebMCP tool catalog — called once when
 	 * the panel opens (or the tool mode changes), not per message: a real
-	 * catalog is several kB on its own, and reclassifying it through Laya on
+	 * catalog is several kB on its own, and reclassifying it through the decision model on
 	 * every single message was both wasteful and, combined with the size,
 	 * what caused a `413` on the very first message. See
-	 * apps/docs/content/en/drafts/laya-autonomous-webmcp.md.
+	 * docs/trust/drafts/laya-autonomous-webmcp.md.
 	 */
 	registerWebMcpTools(
 		visitorToken: string,

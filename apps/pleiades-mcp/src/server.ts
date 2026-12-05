@@ -20,7 +20,7 @@ Input: site (slug, host or URL of a listed site), task (one plain sentence).
 Output JSON: { status: "done" | "not_applicable" | "failed", answer, data? }.
 If status is "not_applicable" or "failed", use the browser tools instead.`;
 
-export const DECIDE_DESCRIPTION = `Pick ONE option out of several with the site assistant's decision model (Laya).
+export const DECIDE_DESCRIPTION = `Pick ONE option out of several with the site assistant's decision model.
 Use it for every choice between candidates (which product fits, which tool, which
 variant): do not choose yourself. Put what the user wants in "question" and give
 each candidate a short key and a one-line description (name, price, key traits).

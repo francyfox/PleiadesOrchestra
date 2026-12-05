@@ -274,6 +274,45 @@ function sharedWords(a: string, b: string): number {
 	return tokens(a).filter((word) => other.has(singular(word))).length;
 }
 
+/** Words of a reader's name that say it reads, not what it reads. */
+const READ_VERBS = new Set([
+	"get",
+	"list",
+	"read",
+	"view",
+	"show",
+	"fetch",
+	"check",
+	"site",
+]);
+
+/**
+ * The one reading tool whose name says what the text asks to see («show the
+ * cart» → `get_cart`); none, or a tie, is `undefined`.
+ * shortcut: names only, so «my basket» misses `get_cart`; ask the decision model among the readers when that shows up.
+ */
+export function namedReader(
+	actions: GoapAction[],
+	english: string,
+): string | undefined {
+	const said = new Set(tokens(english).map(singular));
+	const scored = actions
+		.filter(
+			(action) =>
+				action.effects[LIST_READ] === true &&
+				action.effects[`toolResult:${action.name}`] === true,
+		)
+		.map((action) => ({
+			name: action.name,
+			score: tokens(action.name).filter(
+				(word) => !READ_VERBS.has(word) && said.has(singular(word)),
+			).length,
+		}));
+	const best = Math.max(0, ...scored.map((reader) => reader.score));
+	const named = scored.filter((reader) => reader.score === best);
+	return best > 0 && named.length === 1 ? named[0]?.name : undefined;
+}
+
 /**
  * The catalog for a request about every item: a remover that needs an item
  * waits for the list to be read (`scopedPreconditions`), and of several tools

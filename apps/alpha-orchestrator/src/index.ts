@@ -2,6 +2,7 @@ import { withChoiceReport } from "@repo/core";
 import { createObservability, serve } from "@repo/elysia-kit";
 import { createApp } from "./app.ts";
 import { agentSettings } from "./modules/agent-settings/agent-settings.instance.ts";
+import { decisionTarget } from "./modules/agent-settings/agent-settings.service.ts";
 import {
 	AGENT_MAX_HISTORY_MESSAGES,
 	agent,
@@ -64,19 +65,22 @@ function reportError(message: string) {
 
 const app = createApp({
 	agent,
-	// Laya reads English only: whatever still is not (a Russian site's tool
+	// Decisions read English only: whatever still is not (a Russian site's tool
 	// descriptions and enum values) is translated by alpha-understand, or the call is refused.
-	// Laya's probabilities are refitted on our own data (`bun run calibrate` in
-	// packages/core) in decisions.instance, so every consumer sees calibrated ones.
-	// Outermost, so the ledger gets the callers' own option keys and calibrated probabilities.
+	// Outermost, so the ledger gets the callers' own option keys.
 	decisionAgent: withChoiceReport(
 		withEnglishOnly(decisionAgent, { translate: translateWithAlpha }),
 	),
 	decisionModel: () => {
-		const { provider, model } = agentSettings.effective("gamma-decision");
-		return { provider: provider ?? "laya", model };
+		const { delta, settings } = decisionTarget((id) =>
+			agentSettings.effective(id),
+		);
+		return {
+			provider: settings.provider ?? (delta ? "delta" : "gamma"),
+			model: settings.model,
+		};
 	},
-	layaAutoApproveConfidence: config.LAYA_AUTO_APPROVE_CONFIDENCE,
+	decisionAutoApproveConfidence: config.DECISION_AUTO_APPROVE_CONFIDENCE,
 	productRequestAgent,
 	functionCallAgent,
 	understandAgent,
@@ -106,7 +110,7 @@ const app = createApp({
 		// A function: the models behind the agents change without a restart.
 		specs: () => {
 			const text = agentSettings.effective("beta-text");
-			const laya = agentSettings.effective("gamma-decision");
+			const decision = decisionTarget((id) => agentSettings.effective(id));
 			const delta = agentSettings.effective("delta-function-call");
 			const understand = agentSettings.effective("alpha-understand");
 			return [
@@ -128,8 +132,9 @@ const app = createApp({
 					id: "gamma-decision",
 					name: "gamma-decision",
 					role: "decision" as const,
-					baseUrl: laya.baseUrl,
-					model: laya.model,
+					baseUrl: decision.settings.baseUrl,
+					model: decision.settings.model,
+					chat: decision.delta,
 				},
 				...(delta.baseUrl
 					? [

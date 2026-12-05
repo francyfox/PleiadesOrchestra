@@ -62,9 +62,6 @@ export function renderComplexCase(
 		`${result.ok ? "🟢" : "🔴"} ${colors.bold(testCase.id)} ` +
 		colors.dim(
 			`${testCase.domain} · ${result.latencyMs.toFixed(0)} ms` +
-				(result.layaMs === undefined
-					? ""
-					: ` (Laya ${result.layaMs.toFixed(0)})`) +
 				` · ${result.deltaCalls} delta calls`,
 		);
 	const lines = [head, `   ${highlight(testCase.request, spans)}`];
@@ -114,14 +111,6 @@ export function renderComplexComparison(
 		["Prompt tok", column((s) => s.meanPromptTokens.toFixed(0))],
 		["Out tok", column((s) => s.meanOutputTokens.toFixed(0))],
 		["delta calls", column((s) => s.meanDeltaCalls.toFixed(1))],
-		...(summaries.some((s) => s?.meanLayaMs !== undefined)
-			? [
-					["Laya ms", column((s) => (s.meanLayaMs ?? 0).toFixed(0))] as [
-						string,
-						string[],
-					],
-				]
-			: []),
 	]);
 	return `\n${colors.bold("🧩 Complex check")}\n\n${table}`;
 }

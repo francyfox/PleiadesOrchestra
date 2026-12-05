@@ -146,7 +146,7 @@ export class ReplyService implements WidgetReply {
 			return;
 		}
 		// The same catalog (a panel opened again, another visitor of the same
-		// page) was classified already: classifying costs one Laya call per tool.
+		// page) was classified already: classifying costs one decision call per tool.
 		// The presets are part of what a tool means: the same tools of two channels classify apart.
 		const taxonomy = channelId ? this.deps.taxonomy?.(channelId) : undefined;
 		const hash = `${hashTools(tools)}:${taxonomy?.presets.join(",") ?? ""}`;
@@ -174,7 +174,7 @@ export class ReplyService implements WidgetReply {
 					: undefined,
 			});
 		} catch (error) {
-			// Laya reads English only and the site's tool text could not be
+			// The decision model reads English only and the site's tool text could not be
 			// translated yet (translator still loading): no catalog now, not a
 			// wrong one remembered; the next registration classifies it again.
 			if (!(error instanceof UntranslatableError)) throw error;

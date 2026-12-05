@@ -1,26 +1,19 @@
 import type { DecisionAgent, DecisionState } from "#core/decision-types";
 
 /**
- * Laya shares ONE budget between all options of a `choice` question
- * (`head_max_len` = 192 tokens on the English checkpoint, laya_config.json):
- * over it, every option is silently cut to an equal share and the
- * instructions to what is left. And from 11 options on the probabilities
- * are scaled with a temperature of 0.1 (`temperature_by_options`) that
- * saturates them. So a big question is asked in rounds: the winner of a
- * round simply joins the next round's options.
+ * A small decision model shares one short budget between all options of a
+ * `choice` question; over it the options are silently cut. So a big question
+ * is asked in rounds: the winner of a round simply joins the next round's
+ * options.
  */
-export const LAYA_HEAD_TOKENS = 192;
-/** Up to 10 options Laya's own calibrated temperature (≈1.0) applies. */
-export const LAYA_CALIBRATED_OPTIONS = 10;
+export const HEAD_TOKENS = 192;
+/** Options per round. */
+export const MAX_ROUND_OPTIONS = 10;
 
 /**
- * Core has no tokenizer, so tokens are estimated from characters. Measured
- * once against the real Laya tokenizer (tokenizer.json of laya-onnx) on the
- * rendered intent options (`key: description`): 3.3-4.7 chars per token,
- * 4.2 on average; the lowest are camelCase keys ("addToCart: ..."). 3.5
- * keeps a margin over a whole question: the 10-option message-intent question
- * is 143 real tokens and estimated at ~185 (at 3 it was estimated at 214 and
- * split into a needless second call).
+ * Core has no tokenizer, so tokens are estimated from characters: measured
+ * 3.3-4.7 per token on the rendered intent options (`key: description`);
+ * 3.5 keeps a margin over a whole question.
  */
 export const CHARS_PER_TOKEN = 3.5;
 
@@ -28,7 +21,7 @@ export function estimateTokens(text: string): number {
 	return Math.ceil(text.length / CHARS_PER_TOKEN);
 }
 
-/** Laya renders an option as `key: description` after a `[MASK]` marker. */
+/** An option is rendered as `key: description` after a marker. */
 function optionTokens(key: string, description: string): number {
 	return 1 + estimateTokens(description ? `${key}: ${description}` : key);
 }
@@ -56,10 +49,9 @@ export interface ChoiceRoundsOptions {
  * longest option). Every round gets at least one new option, so it always ends.
  */
 export function planChoiceRounds(options: ChoiceRoundsOptions): string[][] {
-	const maxOptions = options.maxOptions ?? LAYA_CALIBRATED_OPTIONS;
+	const maxOptions = options.maxOptions ?? MAX_ROUND_OPTIONS;
 	const budget =
-		(options.tokenBudget ?? LAYA_HEAD_TOKENS) -
-		headTokens(options.instructions);
+		(options.tokenBudget ?? HEAD_TOKENS) - headTokens(options.instructions);
 	const entries = Object.entries(options.criteria);
 	const costs = entries.map(([key, text]) => optionTokens(key, text));
 	const carriedCost = Math.max(0, ...costs);

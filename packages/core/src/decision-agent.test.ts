@@ -5,7 +5,7 @@ import { createDecisionAgent } from "#core/decision-agent";
 import { createTelemetry } from "#core/telemetry";
 import { collectTokens } from "#core/usage-collector";
 
-const BASE_URL = "https://laya-api.internal";
+const BASE_URL = "https://decide.internal";
 const API_KEY = "test-api-key";
 
 function fakeFetch(
@@ -20,7 +20,7 @@ const urgentQuestion = {
 } as const;
 
 describe("createDecisionAgent", () => {
-	test("modelId reaches the request body, defaulting to laya", async () => {
+	test("modelId reaches the request body, defaulting to systemone", async () => {
 		const bodies: Record<string, unknown>[] = [];
 		const fetchImpl = fakeFetch((_input, init) => {
 			bodies.push(JSON.parse(String(init?.body)));
@@ -33,7 +33,7 @@ describe("createDecisionAgent", () => {
 				{ headers: { "content-type": "application/json" } },
 			);
 		});
-		for (const modelId of [undefined, "laya-big"]) {
+		for (const modelId of [undefined, "other-model"]) {
 			await createDecisionAgent({
 				baseURL: BASE_URL,
 				apiKey: API_KEY,
@@ -41,7 +41,10 @@ describe("createDecisionAgent", () => {
 				fetchImpl,
 			}).decide({ ticket: "x" }, urgentQuestion);
 		}
-		expect(bodies.map((body) => body.model)).toEqual(["laya", "laya-big"]);
+		expect(bodies.map((body) => body.model)).toEqual([
+			"systemone",
+			"other-model",
+		]);
 	});
 
 	test("a baseURL ending in /decisions is the whole endpoint (OpenRouter)", async () => {
@@ -98,7 +101,7 @@ describe("createDecisionAgent", () => {
 				capturedInit = init;
 				return new Response(
 					JSON.stringify({
-						model: "laya-1",
+						model: "d-1",
 						answers: { urgent: { type: "noul", noul: 0.87 } },
 						usage: { input_tokens: 4, output_tokens: 1 },
 					}),
@@ -119,7 +122,7 @@ describe("createDecisionAgent", () => {
 			`Bearer ${API_KEY}`,
 		);
 		expect(JSON.parse(String(capturedInit?.body))).toMatchObject({
-			model: "laya",
+			model: "systemone",
 			questions: {
 				urgent: { type: "noul", instructions: "Is this urgent?" },
 			},
@@ -179,7 +182,7 @@ describe("createDecisionAgent", () => {
 		await agent.decide({}, urgentQuestion);
 
 		expect(logs.length).toBe(1);
-		expect(logs[0]?.["gen_ai.provider.name"]).toBe("laya");
+		expect(logs[0]?.["gen_ai.provider.name"]).toBe("gamma");
 		expect(logs[0]?.ok).toBe(true);
 	});
 

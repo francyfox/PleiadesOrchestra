@@ -2,22 +2,16 @@
  * Live accuracy of tool classification (`classifyToolIntent`) on the demo
  * shop's tools, model alone vs as shipped (the tool's name first):
  *   bun run eval:tools
- * Env: DECISION_BASE_URL (default http://localhost:8090; a URL ending in
+ * Env: DECISION_BASE_URL (unset: delta, FUNCTION_CALL_*; a URL ending in
  * `/decisions` is OpenRouter), DECISION_API_KEY, DECISION_MODEL; or
  * `albedo eval --name tools` takes the running orchestrator's.
  */
-import { createDecisionAgent } from "#core/decision-agent";
+
 import { classifyToolIntent } from "#core/goap/webmcp-actions";
+import { evalDecisionAgent } from "./decision-from-env.ts";
 import { DEMO_TOOLS } from "./demo-tools.ts";
 
-const agent = createDecisionAgent({
-	baseURL: process.env.DECISION_BASE_URL ?? "http://localhost:8090",
-	apiKey: process.env.DECISION_API_KEY ?? "",
-	...(process.env.DECISION_MODEL
-		? { modelId: process.env.DECISION_MODEL }
-		: {}),
-	telemetry: { logLlmState() {}, logMessageEvent() {} } as never,
-});
+const agent = evalDecisionAgent();
 
 // "model alone": names scrambled so the name cues find nothing to read.
 const nameless = (name: string) => `tool_${name.length}_${name.charCodeAt(0)}`;

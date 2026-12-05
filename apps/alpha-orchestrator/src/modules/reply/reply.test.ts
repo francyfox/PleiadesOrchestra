@@ -660,7 +660,7 @@ describe("registerWebMcpTools: Russian site, alpha-understand not ready", () => 
 	});
 });
 
-describe("prepareNewMessage: what Laya is sure about is learned on its own", () => {
+describe("prepareNewMessage: what the decision model is sure about is learned on its own", () => {
 	function setup(
 		answer: { choice: string; probability: number },
 		autoApproveAt: number | null = 0.85,
@@ -700,7 +700,7 @@ describe("prepareNewMessage: what Laya is sure about is learned on its own", () 
 				provider: "openrouter",
 				model: "liquid/d1-ultra",
 			}),
-			layaAutoApproveConfidence: autoApproveAt ?? undefined,
+			decisionAutoApproveConfidence: autoApproveAt ?? undefined,
 			usageRecorder: {
 				flush() {},
 				record: (c: LlmCallRecord) => recorded.push(c),
@@ -885,7 +885,7 @@ describe("prepareNewMessage: a channel without intent sets", () => {
 		expect(forced.prepared.goal).toMatchObject({ "toolResult:get_cart": true });
 	});
 
-	test("the tool Laya picks is the goal, whatever shop intent it would have had", async () => {
+	test("the tool the decision model picks is the goal, whatever shop intent it would have had", async () => {
 		const { prepared, asked } = await prepare(
 			"make the pizza bigger",
 			"set_pizza_size",
@@ -903,7 +903,7 @@ describe("prepareNewMessage: a channel without intent sets", () => {
 		expect(String(prepared.state.clarifyOptions)).toContain("set_pizza_size");
 	});
 
-	test("a message that says a tool's own option goes to that tool without asking Laya", async () => {
+	test("a message that says a tool's own option goes to that tool without asking the decision model", async () => {
 		const kit: GoapAction = {
 			...tool("add_kit_to_cart", "Add every product of a kit to the cart."),
 			bindToRequest: (state) =>
@@ -1042,7 +1042,7 @@ describe("a channel's presets decide how its tools and messages are read", () =>
 		expect(other?.effects).not.toHaveProperty("booked");
 	});
 
-	test("Laya is asked the intents of the channel's presets for a message", async () => {
+	test("the decision model is asked the intents of the channel's presets for a message", async () => {
 		const asked: string[][] = [];
 		const deps = {
 			worldStateStore: new InMemoryWorldStateStore(),
@@ -1208,5 +1208,77 @@ describe("prepareNewMessage: the alpha-understand step", () => {
 		expect(prepared.state.userMessageEn).toBe("add 2 cheese");
 		expect(prepared.state).toMatchObject({ query: "cheese", quantity: 2 });
 		expect(String(prepared.state.taskQueue)).toContain("look for milk");
+	});
+});
+
+describe("prepareNewMessage: a request to show what the site holds", () => {
+	const reader = (name: string): GoapAction => ({
+		...action(name),
+		effects: { listRead: true, [`toolResult:${name}`]: true },
+	});
+
+	async function goalOf(en: string, intent = "readState") {
+		const deps = {
+			worldStateStore: new InMemoryWorldStateStore(),
+			webmcpCatalog: new Map([
+				[
+					"t1",
+					[
+						{
+							...action("search_flights"),
+							effects: {
+								catalogSearched: true,
+								"toolResult:search_flights": true,
+							},
+						},
+						reader("list_posts"),
+						reader("list_bookings"),
+					],
+				],
+			]),
+			actions: [],
+			intentSets: () => ["shop"],
+			understandAgent: {
+				fillArguments: async () => ({
+					en,
+					tasks: [{ intent, text: en, items: [] }],
+				}),
+			},
+			// The site's memory is wrong about this message.
+			intentMemory: { classify: () => ({ intent: "search", via: "model" }) },
+			decisionAgent: { decide: async () => ({}) },
+			now: () => 0,
+		} as unknown as ReplyDeps;
+		const { goal } = await prepareNewMessage(
+			deps,
+			{ id: "u", channelId: "c" } as VisitorRow,
+			"t1",
+			"run-1",
+			en,
+			{},
+		);
+		return goal;
+	}
+
+	test("the reader the message names runs, not what memory says", async () => {
+		const goal = await goalOf("show my booking");
+		expect(goal).toMatchObject({ "toolResult:list_bookings": true });
+		expect(goal.catalogSearched).toBeUndefined();
+	});
+
+	test("no reader named, or two of them: the usual classification", async () => {
+		for (const en of ["show it", "show posts about my booking"])
+			expect(await goalOf(en)).toMatchObject({ catalogSearched: true });
+	});
+
+	test("another intent of alpha-understand changes nothing", async () => {
+		expect(await goalOf("find a booking", "search")).toMatchObject({
+			catalogSearched: true,
+		});
+	});
+
+	test("removal words still come first", async () => {
+		const goal = await goalOf("remove my booking");
+		expect(goal["toolResult:list_bookings"]).toBeUndefined();
 	});
 });

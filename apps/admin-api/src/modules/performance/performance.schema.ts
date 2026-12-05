@@ -8,7 +8,7 @@ export const LatencyStats = t.Object({
 	p90: t.Number(),
 	p99: t.Number(),
 	max: t.Number(),
-	/** Median output tokens/s; null when no call reported usage (Laya never does). */
+	/** Median output tokens/s; null when no call reported usage. */
 	tokensPerSecond: nullable(t.Number()),
 });
 

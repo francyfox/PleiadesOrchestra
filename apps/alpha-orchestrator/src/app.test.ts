@@ -666,7 +666,7 @@ describe("createApp — message intent routing", () => {
 		};
 	}
 
-	test("skips Laya classification (and the plain reply wins) when no thread actions are bound", async () => {
+	test("skips the decision model classification (and the plain reply wins) when no thread actions are bound", async () => {
 		let decideCalls = 0;
 		const decisionAgent = fakeDecisionAgent(async () => {
 			decideCalls++;
@@ -923,13 +923,13 @@ describe("createApp — alpha-understand reads the message as it comes in", () =
 		);
 	});
 
-	test("Laya sorts the English text when no word of the message decides", async () => {
-		const seenByLaya: unknown[] = [];
+	test("the decision model sorts the English text when no word of the message decides", async () => {
+		const seenByModel: unknown[] = [];
 		const { action } = stateRecorder();
 		const app = createTestApp({
 			agent: fakeAgent(singleDeltaStream),
 			decisionAgent: fakeDecisionAgent(async (state) => {
-				seenByLaya.push(state);
+				seenByModel.push(state);
 				return {};
 			}),
 			threadActionsFor: () => [action],
@@ -938,11 +938,11 @@ describe("createApp — alpha-understand reads the message as it comes in", () =
 
 		await readNdjson(await post(app, "ноутбук, пожалуйста"));
 
-		expect(seenByLaya).toEqual([{ message: "a laptop, please" }]);
+		expect(seenByModel).toEqual([{ message: "a laptop, please" }]);
 	});
 });
 
-describe("createApp — the intent is decided by memory first, then Laya, and what Laya says is kept for a person to judge", () => {
+describe("createApp — the intent is decided by memory first, then the decision model, and what the decision model says is kept for a person to judge", () => {
 	function setup(decide: DecisionAgent["decide"]) {
 		const db = testDb();
 		const recorded: LlmCallRecord[] = [];
@@ -1004,7 +1004,7 @@ describe("createApp — the intent is decided by memory first, then Laya, and wh
 		return { db, channel, send, classified, judge };
 	}
 
-	const laya =
+	const decider =
 		(choice: string): DecisionAgent["decide"] =>
 		async () => ({
 			intent: {
@@ -1014,14 +1014,14 @@ describe("createApp — the intent is decided by memory first, then Laya, and wh
 			},
 		});
 
-	test("Laya's answer is reported and kept as a pending example, not used yet", async () => {
-		const { db, send, classified } = setup(laya("search"));
+	test("the decision model's answer is reported and kept as a pending example, not used yet", async () => {
+		const { db, send, classified } = setup(decider("search"));
 
 		await send("something tasty for tea");
 
 		expect(classified()).toHaveLength(1);
 		expect(classified()[0]).toMatchObject({
-			provider: "laya",
+			provider: "gamma",
 			actionName: "classify",
 			ok: true,
 		});
@@ -1034,26 +1034,26 @@ describe("createApp — the intent is decided by memory first, then Laya, and wh
 		});
 	});
 
-	test("an approved example answers the same text without Laya, and nothing new is kept", async () => {
-		let layaCalls = 0;
+	test("an approved example answers the same text without the decision model, and nothing new is kept", async () => {
+		let modelCalls = 0;
 		const { db, send, classified, judge } = setup(async (...args) => {
-			layaCalls++;
-			return laya("search")(...args);
+			modelCalls++;
+			return decider("search")(...args);
 		});
 		await send("something tasty for tea");
 		const [row] = listIntentExamples(db, {}).items;
 		await judge(row?.id ?? "", { intent: "addToCart" });
-		layaCalls = 0;
+		modelCalls = 0;
 
 		await send("Something tasty for tea!");
 
-		expect(layaCalls).toBe(0);
+		expect(modelCalls).toBe(0);
 		expect(classified().at(-1)).toMatchObject({ provider: "memory" });
 		expect(listIntentExamples(db, {}).items).toHaveLength(1);
 	});
 
 	test("the words of a payment are decided by words, and not kept for judging", async () => {
-		const { db, send, classified } = setup(laya("search"));
+		const { db, send, classified } = setup(decider("search"));
 
 		await send("pay for my order");
 

@@ -48,6 +48,7 @@
 				"heading": "Cookies and analytics",
 				"paragraphs": [
 					"The admin panel sets a session cookie. It is strictly necessary to keep you signed in.",
+					"On the entry pages of the docs and the playground the server reads your browser's preferred language to pick a version. If you switch the language yourself, it is stored in a locale cookie for a year, shared with shalotts.site.",
 					"This website uses Umami analytics to count visits."
 				]
 			},

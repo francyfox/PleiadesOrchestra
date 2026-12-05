@@ -10,21 +10,23 @@ services:
     environment:
       # Each model runs locally in compose (default: the compose-network URL of its
       # service) or on another machine: drop its profile from COMPOSE_PROFILES
-      # (beta / gamma / delta) and set its *_BASE_URL in the root .env. Empty
+      # (beta / delta) and set its *_BASE_URL in the root .env. Empty
       # model/concurrency = the app default (the orchestrator treats empty
       # strings as unset). Model parameters (temperature, reasoning effort) live
       # in apps/alpha-orchestrator/configs/providers.toml, seeded from these servers. apps/alpha-orchestrator/.env(.example)
       # defaults to localhost ports, for running it standalone outside compose.
       # Each *_MAX_CONCURRENCY should match the parallel slots of the server it
-      # talks to (beta: PARALLEL, delta: DELTA_PARALLEL, gamma: its own threads).
+      # talks to (beta: PARALLEL, delta: DELTA_PARALLEL).
       LLM_BASE_URL: ${LLM_BASE_URL:-http://beta-text:8080/v1}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_MAX_CONCURRENCY: ${LLM_MAX_CONCURRENCY:-}
       LLM_API_KEY: ${LLM_API_KEY:?set LLM_API_KEY in .env (same value as beta-text)}
-      LAYA_API_BASE_URL: ${LAYA_API_BASE_URL:-http://gamma-decision:8080}
-      LAYA_MODEL: ${LAYA_MODEL:-}
-      LAYA_MAX_CONCURRENCY: ${LAYA_MAX_CONCURRENCY:-}
-      LAYA_API_KEY: ${LAYA_API_KEY:?set LAYA_API_KEY in .env (same value as gamma-decision)}
+      # gamma-decision slot: a typed-decision model on a `/v1/systemone` server of
+      # your own. Empty: pick one in the admin panel, or delta answers the decisions.
+      DECISION_BASE_URL: ${DECISION_BASE_URL:-}
+      DECISION_API_KEY: ${DECISION_API_KEY:-}
+      DECISION_MODEL: ${DECISION_MODEL:-}
+      DECISION_MAX_CONCURRENCY: ${DECISION_MAX_CONCURRENCY:-}
       # Shared secret with telegram-bot — sourced from the root .env so both
       # services always agree on it, instead of syncing it by hand across
       # apps/alpha-orchestrator/.env and apps/telegram-bot/.env.
@@ -56,13 +58,10 @@ services:
     # that exposes only the public agent routes in front for outside traffic.
     ports:
       - "127.0.0.1:3000:3000"
-    # required: false — with the beta/gamma profile off (model runs on another
+    # required: false — with the beta profile off (model runs on another
     # machine) the dependency is skipped instead of failing or force-starting it.
     depends_on:
       beta-text:
-        condition: service_healthy
-        required: false
-      gamma-decision:
         condition: service_healthy
         required: false
 
@@ -116,21 +115,6 @@ services:
     group_add:
       - "${RENDER_GID:-989}"
       - "${VIDEO_GID:-985}"
-
-  gamma-decision:
-    build:
-      context: .
-      dockerfile: apps/gamma-decision/Dockerfile
-    # Local Laya; off when COMPOSE_PROFILES has no `gamma`.
-    profiles:
-      - gamma
-    env_file:
-      - apps/gamma-decision/.env
-    # Loopback only: for standalone alpha-orchestrator on the host (LAYA_API_BASE_URL).
-    ports:
-      - "127.0.0.1:8090:8080"
-    volumes:
-      - gamma-decision-models:/root/.cache/receptron-laya
 
   #  # Backend of the admin panel (Elysia): admin accounts (better-auth) and the
   #  # orchestrator's /v1/admin/* behind a session. Swagger UI: /api/docs.
@@ -205,5 +189,4 @@ services:
 volumes:
   beta-text-models:
   delta-function-call-models:
-  gamma-decision-models:
 #  turingdb-data:

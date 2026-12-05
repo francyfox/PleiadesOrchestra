@@ -2,8 +2,8 @@ import type { IntentDef } from "../preset.ts";
 
 /**
  * The intents of an online shop. Descriptions are one short English line each
- * (Laya reads English; "go to the Greenleaf market" came back as `checkout` from
- * a bare label), and short on purpose: Laya shares one 192-token budget between
+ * (decision models read English; "go to the Greenleaf market" came back as `checkout` from
+ * a bare label), and short on purpose: a small decision model shares one 192-token budget between
  * all options of a question.
  *
  * `preconditions` are a best-effort ordering heuristic, not a guarantee: a
@@ -69,7 +69,7 @@ export const SHOP_INTENTS: Record<string, IntentDef> = {
 		effects: {},
 	},
 	// A tool's role (read the current list, so a request about «every item» knows the items),
-	// recognised by the tool's name; never offered to Laya, but delta splits «show me the cart» into it.
+	// recognised by the tool's name; never offered to the decision model, but delta splits «show me the cart» into it.
 	readState: {
 		description:
 			"show or read what the site holds now: the cart, orders, bookings",

@@ -127,21 +127,6 @@ describe("createDelta", () => {
 		}
 	});
 
-	test("prefilled and skipped fields are neither asked for nor filled again", async () => {
-		const { seen, server, baseUrl } = fakeServer();
-		try {
-			const filled = await createDelta({ endpoint: { baseUrl } }).fillByField(
-				booking,
-				{ prefilled: { city: "Rome" }, skip: ["note"] },
-			);
-			expect(filled.args).toEqual({ city: "Rome" });
-			expect(seen).toEqual([]);
-			expect(filled.calls).toBe(0);
-		} finally {
-			server.stop(true);
-		}
-	});
-
 	test("an unusable answer leaves the field out", async () => {
 		const server = Bun.serve({
 			port: 0,

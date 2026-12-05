@@ -5,7 +5,7 @@ import type {
 } from "ai";
 
 /**
- * Typed-decision shapes of a Laya-style "System-1" model, taken straight from
+ * Typed-decision shapes of a "System-1" decision model, taken straight from
  * the Vercel AI SDK's experimental decision API (`experimental_decide`) so
  * there is one vocabulary from the wire to the GOAP actions. A boolean
  * question's answer is `{ probability }` = P(true).

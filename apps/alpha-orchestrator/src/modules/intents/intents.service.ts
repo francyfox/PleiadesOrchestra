@@ -15,8 +15,8 @@ import { limitOffset, type PageParams } from "../http/http.service.ts";
 export type IntentStatus = "pending" | "approved" | "rejected";
 
 /**
- * Keeps what Laya said about a message. By default it waits as `pending` for a
- * person to judge. When Laya's calibrated `confidence` reaches `autoApproveAt`
+ * Keeps what the decision model said about a message. By default it waits as `pending` for a
+ * person to judge. When the decision model's `confidence` reaches `autoApproveAt`
  * the label is approved on its own (`approvedBy: "auto"`) and the site's memory
  * learns from it - except the intents only a person's own words may decide
  * (`NEEDS_THE_WORDS`: checkout, removal), which are never approved by a model.
@@ -34,7 +34,7 @@ export function learnIntent(
 		intent: MessageIntent;
 		planRunId: string | null;
 		now: number;
-		/** Laya's (calibrated) probability of `intent`. */
+		/** The decision model's probability of `intent`. */
 		confidence?: number;
 		/** Auto-approve from this confidence up; unset = always wait for a person. */
 		autoApproveAt?: number;
@@ -54,7 +54,7 @@ export function learnIntent(
 			textKey,
 			sample: input.text.slice(0, 500),
 			intent: input.intent,
-			source: "laya",
+			source: "model",
 			status: auto ? "approved" : "pending",
 			approvedBy: auto ? "auto" : null,
 			confidence: input.confidence ?? null,
@@ -176,7 +176,7 @@ export function judgeIntentExample(
 /**
  * One classifier per channel, built from its approved examples and kept until
  * a verdict changes them (`invalidate`). A new site has no examples: its model
- * answers nothing and Laya is asked, until a person approves the first ones.
+ * answers nothing and the decision model is asked, until a person approves the first ones.
  */
 export class IntentMemory {
 	private readonly models = new Map<string, IntentModel>();

@@ -4,7 +4,7 @@ export interface RecordedCall {
 	actionName?: string;
 	model: string;
 	latencyMs: number;
-	/** The chat messages as JSON; `null` for a decision (gamma) or code step: not replayed. */
+	/** The chat messages as JSON; `null` for a decision or code step: not replayed. */
 	prompt: string | null;
 	outputTokens: number | null;
 	/** The model's raw answer. */

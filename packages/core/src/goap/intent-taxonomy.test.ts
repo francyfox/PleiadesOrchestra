@@ -51,7 +51,7 @@ function agent(pick: string) {
 }
 
 describe("a preset other than the shop", () => {
-	test("Laya is offered its intents, not the shop's, and words guard its own dangerous one", async () => {
+	test("the decision model is offered its intents, not the shop's, and words guard its own dangerous one", async () => {
 		expect(Object.keys(messageIntentCriteria(taxonomy))).toEqual([
 			"chat",
 			"reserve",
@@ -64,7 +64,7 @@ describe("a preset other than the shop", () => {
 				{ decisionAgent, taxonomy, rules: "guarded" },
 				"a table for two tomorrow",
 			),
-		).toMatchObject({ intent: "reserve", source: "laya" });
+		).toMatchObject({ intent: "reserve", source: "model" });
 		expect(asked[0]).not.toContain("addToCart");
 
 		// `cancel` comes from the words only, never from a model.

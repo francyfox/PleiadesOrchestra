@@ -27,6 +27,7 @@ import {
 	matchSpecialist,
 	mustAskOrder,
 	NO_PRODUCT_NAMED,
+	namedReader,
 	namesNoProduct,
 	needsTheWords,
 	PAGE_FACT,
@@ -310,7 +311,7 @@ const NOT_ENGLISH = /(?!\p{Script=Latin})\p{L}/u;
 const INTENT_PROVIDERS = {
 	words: { provider: "rules", model: "message-cues" },
 	memory: { provider: "memory", model: "intent-memory" },
-	laya: { provider: "laya", model: "gamma-decision" }, // unset decisionModel (tests)
+	model: { provider: "gamma", model: "gamma-decision" }, // unset decisionModel (tests)
 	fallback: { provider: "rules", model: "message-cues" },
 } as const;
 
@@ -328,15 +329,15 @@ function reportIntent(
 		actionName: "classify",
 		kind: "classify",
 		...INTENT_PROVIDERS[verdict.source],
-		...(verdict.source === "laya" ? deps.decisionModel?.() : undefined),
+		...(verdict.source === "model" ? deps.decisionModel?.() : undefined),
 		latencyMs,
 		at: deps.now(),
 		ok: verdict.source !== "fallback",
-		...(verdict.source === "laya" && verdict.confidence !== undefined
+		...(verdict.source === "model" && verdict.confidence !== undefined
 			? { confidence: verdict.confidence }
 			: {}),
 		...(verdict.source === "fallback"
-			? { error: "Laya did not answer; decided by words or chat" }
+			? { error: "the decision model did not answer; decided by words or chat" }
 			: {}),
 	});
 }
@@ -459,6 +460,34 @@ export async function prepareNewMessage(
 		if (byTool) return byTool;
 	}
 	const startedAt = performance.now();
+	// «Show me the cart»: a reading is never offered to the decision model and memory can only mistake it, so
+	// alpha-understand's word plus the reader's name decide. Checkout and removal words still come first.
+	const reader =
+		understood?.tasks.length === 1 &&
+		understood.tasks[0]?.intent === "readState" &&
+		!needsTheWords(taxonomy).has(
+			intentByCues(taxonomy, original, messageEn) ?? "",
+		)
+			? namedReader(dynamicActions, understood.en)
+			: undefined;
+	if (reader) {
+		reportIntent(
+			deps,
+			{ intent: "readState", source: "words" },
+			{
+				threadId,
+				userId: visitor.id,
+				planRunId,
+				latencyMs: performance.now() - startedAt,
+			},
+		);
+		const goal = { ...REPLY_GOAL, [`toolResult:${reader}`]: true };
+		return {
+			state: { ...state, messageIntent: "readState" },
+			goal,
+			actions: replyAfterTask(actions, goal),
+		};
+	}
 	const { value: verdict, tokens } = await collectTokens(() =>
 		classifyMessageIntentDetailed(
 			{
@@ -466,7 +495,7 @@ export async function prepareNewMessage(
 				taxonomy,
 				// A new site has no hand-written words: only checkout and removal are
 				// taken from words; the rest comes from what the site has been taught,
-				// then from Laya.
+				// then from the decision model.
 				rules: "guarded",
 				memory: (text) => deps.intentMemory?.classify(visitor.channelId, text),
 			},
@@ -483,9 +512,9 @@ export async function prepareNewMessage(
 		// Unrounded: rules and site memory decide in microseconds.
 		latencyMs: performance.now() - startedAt,
 	});
-	// Only what Laya decided is kept for a person to judge: the words are
+	// Only what the decision model decided is kept for a person to judge: the words are
 	// rules, and memory is already what a person approved.
-	if (verdict.source === "laya") {
+	if (verdict.source === "model") {
 		try {
 			const approved = learnIntent(deps.db, {
 				channelId: visitor.channelId,
@@ -494,7 +523,7 @@ export async function prepareNewMessage(
 				planRunId,
 				now: deps.now(),
 				confidence: verdict.confidence,
-				autoApproveAt: deps.layaAutoApproveConfidence,
+				autoApproveAt: deps.decisionAutoApproveConfidence,
 			});
 			// The label went straight into the site's memory: rebuild its model.
 			if (approved) deps.intentMemory?.invalidate(visitor.channelId);
@@ -504,6 +533,11 @@ export async function prepareNewMessage(
 	}
 	return planIntent(state, actions, intent, taxonomy, REPLY_GOAL);
 }
+
+/** What the words of the message, as typed or in English, say it does. */
+const intentByCues = (taxonomy: Taxonomy, original: string, english?: string) =>
+	intentFromMessageCues(taxonomy, original) ??
+	(english ? intentFromMessageCues(taxonomy, english) : undefined);
 
 /**
  * The plan for one task of a known intent: the usual flow after classification.
@@ -728,11 +762,7 @@ async function prepareByTool(
 	message: { original: string; english?: string },
 ): Promise<PreparedRun | undefined> {
 	const taxonomy = deps.taxonomy?.(visitor.channelId) ?? SHOP_TAXONOMY;
-	const words =
-		intentFromMessageCues(taxonomy, message.original) ??
-		(message.english
-			? intentFromMessageCues(taxonomy, message.english)
-			: undefined);
+	const words = intentByCues(taxonomy, message.original, message.english);
 	if (words && needsTheWords(taxonomy).has(words)) return undefined;
 
 	// A message that buys one of a tool's own options («add the Gym Starter kit») asks for that
@@ -794,7 +824,7 @@ async function prepareByTool(
 		{
 			intent: choice.kind === "tool" ? "other" : "chat",
 			source:
-				choice.kind === "tool" && choice.via === "words" ? "words" : "laya",
+				choice.kind === "tool" && choice.via === "words" ? "words" : "model",
 			confidence: choice.confidence,
 		},
 		{

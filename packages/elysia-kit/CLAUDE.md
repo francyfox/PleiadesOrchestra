@@ -4,7 +4,7 @@ See root `CLAUDE.md` for monorepo commands, workflow, code style and repo-wide l
 
 ## Overview
 
-Shared Elysia setup used by `alpha-orchestrator`, `admin-api`, `gamma-decision` (Bun source import, `exports: ./src/index.ts`). Elysia and TypeBox are peer dependencies. Files import each other with explicit `.ts`. Commands: `bun --cwd packages/elysia-kit test`.
+Shared Elysia setup used by `alpha-orchestrator`, `admin-api` (Bun source import, `exports: ./src/index.ts`). Elysia and TypeBox are peer dependencies. Files import each other with explicit `.ts`. Commands: `bun --cwd packages/elysia-kit test`.
 
 ## Surface (`src/index.ts`)
 

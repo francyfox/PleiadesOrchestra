@@ -26,8 +26,7 @@
 # RUN ldconfig /usr/local/lib || true
 
 # --- Vulkan: готовый официальный образ llama.cpp (Ubuntu + Mesa RADV). Модель
-# целиком уходит на встроенный Radeon Vega, ядра CPU остаются Laya
-# (gamma-decision). Тег закреплён — `server-vulkan` без номера плавающий.
+# целиком уходит на встроенный Radeon Vega, ядра CPU остаются остальным. Тег закреплён — `server-vulkan` без номера плавающий.
 FROM ghcr.io/ggml-org/llama.cpp:server-vulkan-b11176
 
 WORKDIR /app

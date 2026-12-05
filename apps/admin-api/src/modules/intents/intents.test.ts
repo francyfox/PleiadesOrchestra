@@ -16,7 +16,7 @@ const EXAMPLE = {
 	textKey: "show my cart",
 	sample: "show my cart",
 	intent: "addToCart",
-	source: "laya",
+	source: "model",
 	status: "pending",
 	approvedBy: null,
 	confidence: 0.62,
@@ -46,7 +46,7 @@ describe("intents (proxied)", () => {
 		expect(upstream[0]?.url).toContain("channelId=c1");
 	});
 
-	test("an auto-approved example keeps its mark and Laya's confidence", async () => {
+	test("an auto-approved example keeps its mark and its confidence", async () => {
 		const cookie = await signedIn();
 		const auto = {
 			...EXAMPLE,

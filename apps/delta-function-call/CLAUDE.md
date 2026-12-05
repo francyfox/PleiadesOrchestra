@@ -4,7 +4,7 @@ See root `CLAUDE.md` for monorepo commands, workflow and repo-wide lessons.
 
 ## Overview
 
-No application code: a `Dockerfile` only. `llama-server` serving Qwen3-1.7B (Q8_0) that fills JSON arguments for WebMCP tool calls (`FunctionCallAgent` in `@repo/core`, called by `alpha-orchestrator`). Same pinned llama.cpp image and `packages/llama-runtime/entrypoint.sh` as `beta-text`; `JINJA=1` and `LLM_TEMPERATURE=0` (reproducible arguments). Host port `127.0.0.1:8282`. The delta prompt and its eval live in `apps/alpha-orchestrator` and `apps/benchmark` (`bun tools`; a test keeps the benchmark's model equal to `MODEL_URL`).
+No application code: a `Dockerfile` only. `llama-server` serving Qwen3-1.7B (Q8_0) that fills JSON arguments for WebMCP tool calls (`FunctionCallAgent` in `@repo/core`) and, while the `gamma-decision` slot has no model, answers the typed decisions (`createDeltaDecisionAgent`: intent, tool, option, yes/no; no probabilities), both called by `alpha-orchestrator`. Same pinned llama.cpp image and `packages/llama-runtime/entrypoint.sh` as `beta-text`; `JINJA=1` and `LLM_TEMPERATURE=0` (reproducible arguments). Host port `127.0.0.1:8282`. The delta prompt and its eval live in `apps/alpha-orchestrator` and `apps/benchmark` (`bun tools`; a test keeps the benchmark's model equal to `MODEL_URL`).
 
 ## Local or external
 

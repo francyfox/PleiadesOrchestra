@@ -11,7 +11,7 @@ export const AGENT_IDS = [
 ] as const;
 export type AgentId = (typeof AGENT_IDS)[number];
 
-/** Gamma asks decision models (Laya, Jev, OpenRouter d1), the others language models: an agent picks only a model of its type. */
+/** Gamma asks decision models (d3, Jev, OpenRouter d1), the others language models: an agent picks only a model of its type. */
 export const modelTypeOf = (id: AgentId): ModelType =>
 	id === "gamma-decision" ? "decision" : "language";
 

@@ -203,7 +203,7 @@ describe("createDecisionAction", () => {
 				userId: "u1",
 				planRunId: "run-1",
 				actionName: "checkUrgent",
-				provider: "laya",
+				provider: "gamma",
 				ok: true,
 			});
 			expect(calls[0]?.inputTokens).toBeUndefined();
@@ -226,19 +226,19 @@ describe("createDecisionAction", () => {
 		test("records a failed decide() with ok:false and rethrows", async () => {
 			const { action, calls } = recordingAction({
 				async decide() {
-					throw new Error("laya down");
+					throw new Error("decider down");
 				},
 			});
 
 			await expect(
 				action.execute({ state: { threadId: "t1", userId: "u1" } }),
-			).rejects.toThrow("laya down");
+			).rejects.toThrow("decider down");
 
 			expect(calls).toHaveLength(1);
 			expect(calls[0]).toMatchObject({
 				kind: "decision",
 				ok: false,
-				error: "laya down",
+				error: "decider down",
 			});
 		});
 	});

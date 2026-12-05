@@ -7,8 +7,8 @@ export {
 	type ChoiceRoundsResult,
 	decideInRounds,
 	estimateTokens,
-	LAYA_CALIBRATED_OPTIONS,
-	LAYA_HEAD_TOKENS,
+	HEAD_TOKENS,
+	MAX_ROUND_OPTIONS,
 	planChoiceRounds,
 } from "#core/choice-rounds";
 export type { ConcurrencyLimiter } from "#core/concurrency-limiter";
@@ -28,6 +28,8 @@ export type {
 	DecisionState,
 	ScoreAnswer,
 } from "#core/decision-types";
+export type { DeltaDecisionAgentConfig } from "#core/delta-decision-agent";
+export { createDeltaDecisionAgent } from "#core/delta-decision-agent";
 export type {
 	ChatMessage,
 	FillOnceInput,
@@ -97,6 +99,7 @@ export type {
 } from "#core/goap/index";
 export {
 	answersAssistant,
+	askableDescriptions,
 	askedOptions,
 	attributeFacts,
 	bindListScope,
@@ -129,7 +132,6 @@ export {
 	LIST_READ,
 	LISTED_ITEMS,
 	lastToolError,
-	layaDescriptions,
 	looksLikeSeveralTasks,
 	MAX_TOOL_TEXT_CHARS,
 	MISSING_ITEMS,
@@ -138,6 +140,7 @@ export {
 	mustAskOrder,
 	NEEDS_THE_WORDS,
 	NO_PRODUCT_NAMED,
+	namedReader,
 	namesNoProduct,
 	needsTheWords,
 	normalizeIntentText,
@@ -174,27 +177,6 @@ export {
 } from "#core/goap/index";
 export { groundArguments } from "#core/ground-arguments";
 export { InMemoryHistoryStore } from "#core/history";
-export type { LayaBucket, LayaCalibrationTable } from "#core/laya-calibrate";
-export {
-	calibrate,
-	layaBucket,
-	rescaleProbabilities,
-	SHIPPED_TEMPERATURES,
-	withCalibration,
-} from "#core/laya-calibrate";
-export { LAYA_CALIBRATION } from "#core/laya-calibration";
-export type {
-	CalibrationReport,
-	LayaRecord,
-	LayaRecordFile,
-	LayaSample,
-} from "#core/laya-fit";
-export {
-	crossValidate,
-	expectedCalibrationError,
-	fitTemperature,
-	recordToSample,
-} from "#core/laya-fit";
 export { recordCall } from "#core/record-call";
 export { repairArguments } from "#core/repair-arguments";
 export { reportingTrouble, watchServerTrouble } from "#core/server-trouble";

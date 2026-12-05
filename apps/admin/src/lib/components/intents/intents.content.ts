@@ -9,9 +9,9 @@ const intentsContent = {
 			kk: "Ниеттер",
 		}),
 		hint: t({
-			ru: "Сообщения, по которым классификатор определил намерение. Ответы Laya ждут вашего решения и ни на что не влияют, пока уверенность ниже порога (LAYA_AUTO_APPROVE_CONFIDENCE): такие ответы подтверждаются сами и помечены «авто». Остальные сайт учит только после того, как вы их подтвердили или исправили.",
-			en: "Messages the classifier decided an intent for. Laya's answers wait for your verdict and change nothing while their confidence is below the threshold (LAYA_AUTO_APPROVE_CONFIDENCE); above it they are approved on their own and marked auto. A site learns from the rest only once you approve or correct them.",
-			kk: "Классификатор ниетін анықтаған хабарламалар. Сенімділік шектен (LAYA_AUTO_APPROVE_CONFIDENCE) төмен болса, Laya жауаптары сіздің шешіміңізді күтеді және ештеңеге әсер етпейді; жоғары болса, олар өздігінен расталып, «авто» деп белгіленеді. Қалғандарынан сайт тек сіз растағаннан немесе түзеткеннен кейін үйренеді.",
+			ru: "Сообщения, по которым классификатор определил намерение. Ответы модели ждут вашего решения и ни на что не влияют, пока вероятность ниже порога (DECISION_AUTO_APPROVE_CONFIDENCE): ответы выше него подтверждаются сами и помечены «авто». Ответы delta вероятности не имеют и всегда ждут. Остальные сайт учит только после того, как вы их подтвердили или исправили.",
+			en: "Messages the classifier decided an intent for. A model's answers wait for your verdict and change nothing while their probability is below the threshold (DECISION_AUTO_APPROVE_CONFIDENCE); above it they are approved on their own and marked auto. Delta's answers carry no probability and always wait. A site learns from the rest only once you approve or correct them.",
+			kk: "Классификатор ниетін анықтаған хабарламалар. Ықтималдық шектен (DECISION_AUTO_APPROVE_CONFIDENCE) төмен болса, модель жауаптары сіздің шешіміңізді күтеді және ештеңеге әсер етпейді; жоғары болса, олар өздігінен расталып, «авто» деп белгіленеді. delta жауаптарында ықтималдық жоқ, олар әрқашан күтеді. Қалғандарынан сайт тек сіз растағаннан немесе түзеткеннен кейін үйренеді.",
 		}),
 		empty: t({
 			ru: "Пока нечего проверять",
@@ -39,7 +39,7 @@ const intentsContent = {
 		},
 		autoApproved: t({ ru: "авто", en: "auto", kk: "авто" }),
 		source: {
-			laya: t({ ru: "Laya", en: "Laya", kk: "Laya" }),
+			model: t({ ru: "модель", en: "model", kk: "модель" }),
 			admin: t({ ru: "админ", en: "admin", kk: "әкімші" }),
 		},
 		filters: {

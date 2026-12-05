@@ -1,6 +1,4 @@
 import type { createDelta } from "../delta/delta.ts";
-import { layaArguments, layaQuestions } from "../laya/laya.service.ts";
-import type { LoadedLaya } from "../laya/laya.types.ts";
 import { summarizeRuns } from "../stats/stats.service.ts";
 import type {
 	ComplexCase,
@@ -141,22 +139,14 @@ export function summarizeComplex(results: ComplexResult[]): ComplexSummary {
 		meanPromptTokens: mean(results.map((r) => r.promptTokens)),
 		meanOutputTokens: mean(results.map((r) => r.outputTokens)),
 		meanDeltaCalls: mean(results.map((r) => r.deltaCalls)),
-		meanLayaMs: results.some((r) => r.layaMs !== undefined)
-			? mean(results.map((r) => r.layaMs))
-			: undefined,
 	};
 }
 
-/**
- * Every complex case once, field by field (delta.service.ts). With `laya`, the
- * enums and booleans are Laya's (one pass for all of them) and delta fills
- * the rest; the case's time is both together. One warm-up fill first.
- */
+/** Every complex case once, field by field (delta.service.ts). One warm-up fill first. */
 export async function runComplex(
 	delta: Pick<ReturnType<typeof createDelta>, "fillByField" | "warmUp">,
 	cases: ComplexCase[],
 	options: {
-		laya?: LoadedLaya;
 		onCase?: (at: number, total: number, id: string) => void;
 	} = {},
 ): Promise<ComplexResult[]> {
@@ -167,32 +157,16 @@ export async function runComplex(
 	});
 	const [first] = cases;
 	await delta.warmUp(first && asCase(first));
-	if (first && options.laya)
-		await options.laya.ask(first.request, layaQuestions(first.tool));
 
 	const results: ComplexResult[] = [];
 	for (const testCase of cases) {
 		options.onCase?.(results.length + 1, cases.length, testCase.id);
 		try {
-			let layaMs: number | undefined;
-			let decided: ReturnType<typeof layaArguments> = { args: {}, skip: [] };
-			if (options.laya) {
-				const asked = await options.laya.ask(
-					testCase.request,
-					layaQuestions(testCase.tool),
-				);
-				layaMs = asked.latencyMs;
-				decided = layaArguments(testCase.tool, asked.answers);
-			}
-			const filled = await delta.fillByField(asCase(testCase), {
-				prefilled: decided.args,
-				skip: decided.skip,
-			});
+			const filled = await delta.fillByField(asCase(testCase));
 			results.push({
 				id: testCase.id,
 				valid: true,
-				latencyMs: filled.latencyMs + (layaMs ?? 0),
-				layaMs,
+				latencyMs: filled.latencyMs,
 				promptTokens: filled.promptTokens,
 				outputTokens: filled.outputTokens,
 				deltaCalls: filled.calls,

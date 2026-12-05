@@ -23,3 +23,12 @@ export function localeFromPath(pathname: string): Locale {
 	const first = pathname.split("/")[1];
 	return LOCALES.find((locale) => locale === first) ?? DEFAULT_LOCALE;
 }
+
+/** Remembers a language switch: Caddy reads this cookie before sending an entry page to the
+ *  browser's language (repo shalotts, ops/caddy/locale.caddy). Shared across *.shalotts.site. */
+export function rememberLocale(locale: Locale) {
+	const domain = location.hostname.endsWith("shalotts.site")
+		? "; Domain=shalotts.site"
+		: "";
+	document.cookie = `locale=${locale}; Path=/; Max-Age=31536000; SameSite=Lax; Secure${domain}`;
+}

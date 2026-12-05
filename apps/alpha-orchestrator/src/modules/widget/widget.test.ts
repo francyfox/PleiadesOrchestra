@@ -217,7 +217,7 @@ async function sendToolResult(
 		.map((line) => JSON.parse(line));
 }
 
-/** `POST /v1/widget/tools` — what the widget calls once when its panel opens, not on every message (see apps/docs/content/en/drafts/laya-autonomous-webmcp.md). */
+/** `POST /v1/widget/tools` — what the widget calls once when its panel opens, not on every message (see docs/trust/drafts/decider-autonomous-webmcp.md). */
 async function registerTools(
 	ctx: Ctx,
 	token: string,
@@ -905,7 +905,7 @@ describe("widget WebMCP round trip", () => {
 	// "search" (not "addToCart") on purpose: PRECONDITIONS_BY_INTENT.addToCart
 	// requires `itemSelected`, which nothing in this single-tool catalog can
 	// produce — a real "no plan reached the goal" outcome (working as
-	// designed, see apps/docs/content/en/drafts/laya-autonomous-webmcp.md's "Limitations"), just not
+	// designed, see docs/trust/drafts/decider-autonomous-webmcp.md's "Limitations"), just not
 	// what this test is exercising. `search`'s preconditions are empty.
 	const searchTool: WebMcpToolDescriptor = {
 		name: "search_products",
@@ -1050,7 +1050,7 @@ describe("widget WebMCP round trip", () => {
 		};
 		const ctx = setup({}, { decisionAgent: counting });
 		const token = await newVisitor(ctx);
-		// A name that says nothing, so Laya is asked (names like `search_products` are read without it).
+		// A name that says nothing, so the decision model is asked (names like `search_products` are read without it).
 		const tool: WebMcpToolDescriptor = {
 			name: "helper_tool",
 			description: "Search the catalog",
@@ -1061,7 +1061,7 @@ describe("widget WebMCP round trip", () => {
 		await registerTools(ctx, token, first, [tool]);
 		expect(classifications).toBe(1);
 
-		// Same tools, another thread (or the panel opened again): no new Laya call.
+		// Same tools, another thread (or the panel opened again): no new decision call.
 		await registerTools(ctx, token, second, [tool]);
 		await registerTools(ctx, token, first, [tool]);
 		expect(classifications).toBe(1);
@@ -1210,8 +1210,8 @@ describe("widget shopping flow: «купи 1 сыр»", () => {
 		add_to_cart: "addToCart",
 	};
 
-	/** Laya stand-in: tools by name, the message as a purchase, the store as Penny Pantry. */
-	const laya: DecisionAgent = {
+	/** The decision model stand-in: tools by name, the message as a purchase, the store as Penny Pantry. */
+	const decider: DecisionAgent = {
 		async decide(state, questions) {
 			const name = (state as { name?: string }).name;
 			const answers: Record<string, DecisionAnswer> = {};
@@ -1280,7 +1280,7 @@ describe("widget shopping flow: «купи 1 сыр»", () => {
 			.map((line) => JSON.parse(line));
 
 	test("the browser is asked for the three tools in order, then the reply says what was done", async () => {
-		const ctx = setup({}, { decisionAgent: laya, productRequestAgent });
+		const ctx = setup({}, { decisionAgent: decider, productRequestAgent });
 		const token = await newVisitor(ctx);
 		const threadId = await newThread(ctx, token);
 		await registerTools(ctx, token, threadId, tools);
@@ -1387,7 +1387,7 @@ describe("widget shopping flow: «купи 1 сыр»", () => {
 	});
 
 	test("the next request in the same conversation reuses the store that is already open", async () => {
-		const ctx = setup({}, { decisionAgent: laya, productRequestAgent });
+		const ctx = setup({}, { decisionAgent: decider, productRequestAgent });
 		const token = await newVisitor(ctx);
 		const threadId = await newThread(ctx, token);
 		await registerTools(ctx, token, threadId, tools);
@@ -1437,7 +1437,7 @@ describe("widget shopping flow: «купи 1 сыр»", () => {
 	});
 
 	test("a search that finds nothing is explained by the text model, with the site's own answer — not a bare error line, and not a loop", async () => {
-		const ctx = setup({}, { decisionAgent: laya, productRequestAgent });
+		const ctx = setup({}, { decisionAgent: decider, productRequestAgent });
 		const token = await newVisitor(ctx);
 		const threadId = await newThread(ctx, token);
 		await registerTools(ctx, token, threadId, tools);
@@ -1483,7 +1483,7 @@ describe("widget shopping flow: «купи 1 сыр»", () => {
 		const ctx = setup(
 			{},
 			{
-				decisionAgent: laya,
+				decisionAgent: decider,
 				productRequestAgent,
 				agent: {
 					// biome-ignore lint/correctness/useYield: it fails before saying anything
@@ -1534,7 +1534,7 @@ describe("widget shopping flow: «купи 1 сыр»", () => {
 
 describe("the page the visitor is on", () => {
 	const intentSeen: unknown[] = [];
-	const laya: DecisionAgent = {
+	const decider: DecisionAgent = {
 		async decide(state, questions) {
 			if (questions.intent) intentSeen.push(state);
 			return {};
@@ -1561,7 +1561,7 @@ describe("the page the visitor is on", () => {
 		const { seen, action } = stateRecorder();
 		const ctx = setup(
 			{},
-			{ decisionAgent: laya, threadActionsFor: () => [action] },
+			{ decisionAgent: decider, threadActionsFor: () => [action] },
 		);
 		const token = await newVisitor(ctx);
 		const threadId = await newThread(ctx, token);
@@ -1585,12 +1585,12 @@ describe("the page the visitor is on", () => {
 		});
 	});
 
-	test("Laya gets only the message when it sorts it, never the page: the page used to outweigh the words", async () => {
+	test("the decision model gets only the message when it sorts it, never the page: the page used to outweigh the words", async () => {
 		intentSeen.length = 0;
 		const { action } = stateRecorder();
 		const ctx = setup(
 			{},
-			{ decisionAgent: laya, threadActionsFor: () => [action] },
+			{ decisionAgent: decider, threadActionsFor: () => [action] },
 		);
 		const token = await newVisitor(ctx);
 		const threadId = await newThread(ctx, token);
@@ -1598,7 +1598,7 @@ describe("the page the visitor is on", () => {
 			await ctx.app.handle(
 				widgetRequest("/v1/widget/messages", {
 					token,
-					// No word in it decides, so Laya is asked.
+					// No word in it decides, so the decision model is asked.
 					body: { threadId, text: "ноутбук, пожалуйста", page: "/en/cart" },
 				}),
 			)
@@ -1610,7 +1610,7 @@ describe("the page the visitor is on", () => {
 		const { seen, action } = stateRecorder();
 		const ctx = setup(
 			{},
-			{ decisionAgent: laya, threadActionsFor: () => [action] },
+			{ decisionAgent: decider, threadActionsFor: () => [action] },
 		);
 		const token = await newVisitor(ctx);
 		const threadId = await newThread(ctx, token);
@@ -1633,7 +1633,7 @@ describe("the page the visitor is on", () => {
 	});
 
 	test("after a tool ran, the page the tool left the visitor on replaces the old one", async () => {
-		const ctx = setup({}, { decisionAgent: laya });
+		const ctx = setup({}, { decisionAgent: decider });
 		const store = new InMemoryWorldStateStore();
 		const threadId = "thread-x";
 		await store.save(threadId, {

@@ -69,7 +69,7 @@ describe("admin agents", () => {
 		call("vikhr", 2000, NOW - 2000);
 		call("vikhr", 90_000, NOW - 1000, false); // a failed call says nothing about response time
 		call("vikhr", 50_000, NOW - 2 * DAY); // older than a day
-		call("laya-system-one", 400, NOW - 500);
+		call("gamma-decision", 400, NOW - 500);
 		const app = createApp({
 			agent,
 			decisionAgent,
@@ -115,7 +115,7 @@ describe("admin agents", () => {
 				a.responseMs,
 			]),
 		);
-		// the decision ledger rows carry Laya's own model name, whatever model the agent picked
+		// the decision ledger rows carry the decision model's own model name, whatever model the agent picked
 		expect(byId).toEqual({
 			"beta-text": 1500,
 			"gamma-decision": 400,

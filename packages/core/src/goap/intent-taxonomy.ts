@@ -5,10 +5,10 @@ import type { WorldState } from "#core/goap/types";
  * What the classifier, the planner and the guards read about intents. The data
  * lives in `@repo/intent-presets` (one folder per preset); a channel's presets
  * merge into a `Taxonomy`, and every function here takes one, defaulting to the
- * shop. Two Laya classification points share it (see
- * apps/docs/content/en/drafts/laya-autonomous-webmcp.md): per tool, at
+ * shop. Two classification points of the decision model share it (see
+ * docs/trust/drafts/laya-autonomous-webmcp.md): per tool, at
  * catalog-build time (`createWebMcpActions`), and per message, before planning
- * (`message-intent.ts`). Both need the same bounded set of options for Laya's
+ * (`message-intent.ts`). Both need the same bounded set of options for the decision model's
  * `choice` question — keeping it in one place is what keeps them in sync.
  */
 export type { Taxonomy };
@@ -42,12 +42,12 @@ export const needsTheWords = (taxonomy: Taxonomy = DEFAULT): Set<string> =>
 	);
 
 /**
- * What Laya may choose from, for a tool and for a message: one short line per
+ * What the decision model may choose from, for a tool and for a message: one short line per
  * intent. `toolRole` intents are left out (a tool's role, recognised by its name;
  * a visitor never asks for it, and one more option only gave a 1B classifier one
- * more way to be wrong). Shared Laya budget: see `choice-rounds.ts`.
+ * more way to be wrong). Shared option budget: see `choice-rounds.ts`.
  */
-export const layaDescriptions = (
+export const askableDescriptions = (
 	taxonomy: Taxonomy = DEFAULT,
 ): Record<string, string> =>
 	Object.fromEntries(
@@ -69,7 +69,7 @@ export const TOOL_INTENTS: readonly ToolIntent[] = intentIds();
 export const INTENT_DESCRIPTIONS: Record<string, string> = Object.fromEntries(
 	Object.entries(DEFAULT.intents).map(([id, def]) => [id, def.description]),
 );
-export const LAYA_INTENT_DESCRIPTIONS = layaDescriptions();
+export const ASKABLE_INTENT_DESCRIPTIONS = askableDescriptions();
 export const EFFECTS_BY_INTENT: Record<
 	string,
 	Partial<WorldState>

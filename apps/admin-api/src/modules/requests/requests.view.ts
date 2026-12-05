@@ -183,7 +183,7 @@ export function buildRequestView(upstream: Upstream): RequestView {
 	}
 	const translateMs = translation?.latencyMs ?? 0;
 
-	// Who decided the message's intent (the site's memory, Laya, or the words);
+	// Who decided the message's intent (the site's memory, a model, or the words);
 	// a thread with no tool catalog skips the decision and has no such call.
 	const classification = llmCalls.find(
 		(call) => call.kind === "classify" && call.planRunId === runs[0]?.id,

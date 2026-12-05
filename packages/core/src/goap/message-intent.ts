@@ -3,8 +3,8 @@ import { decideInRounds } from "#core/choice-rounds";
 import type { DecisionAgent } from "#core/decision-types";
 import type { IntentHit } from "#core/goap/intent-memory";
 import {
+	askableDescriptions,
 	effectsOf,
-	layaDescriptions,
 	needsTheWords,
 	type Taxonomy,
 	type ToolIntent,
@@ -15,16 +15,14 @@ import type { GoapAction, WorldState } from "#core/goap/types";
 export type MessageIntent = "chat" | ToolIntent;
 
 /** Where an intent came from — shown in the admin's graph, and what decides whether to learn from it. */
-export type IntentSource = "words" | "memory" | "laya" | "fallback";
+export type IntentSource = "words" | "memory" | "model" | "fallback";
 
 export interface IntentVerdict {
 	intent: MessageIntent;
 	source: IntentSource;
 	/**
-	 * Memory's own confidence; for Laya the chosen option's probability, as the
-	 * agent returned it (`withCalibration` makes it the refitted one; unwrapped
-	 * it is Laya's shipped, over/under-confident probability). Undefined when
-	 * the model returned none.
+	 * Memory's own confidence; for the decision model the chosen option's probability, as the
+	 * agent returned it. Undefined when the model returned none.
 	 */
 	confidence?: number;
 }
@@ -34,14 +32,14 @@ export interface ClassifyMessageIntentConfig {
 	/** The channel's merged presets; the shop's when unset. */
 	taxonomy?: Taxonomy;
 	/**
-	 * `all` (default): every word rule is taken first, then Laya. `guarded`:
+	 * `all` (default): every word rule is taken first, then the decision model. `guarded`:
 	 * only the words of checkout and removal are rules — everything else goes to
-	 * the site's memory and then Laya, so a new shop needs no hand-written words.
+	 * the site's memory and then the decision model, so a new shop needs no hand-written words.
 	 */
 	rules?: "all" | "guarded";
-	/** What this site has been taught (approved examples): asked about the English text before Laya. */
+	/** What this site has been taught (approved examples): asked about the English text before the decision model. */
 	memory?: (text: string) => IntentHit | undefined;
-	/** `false` skips the lexical cues and asks Laya for everything — only to measure Laya alone (`bun run eval:intents`). */
+	/** `false` skips the lexical cues and asks the decision model for everything — only to measure the decision model alone (`bun run eval:intents`). */
 	cues?: boolean;
 }
 
@@ -54,9 +52,9 @@ export const NEEDS_THE_WORDS: ReadonlySet<MessageIntent> = needsTheWords();
 
 /**
  * `chat` first, then the intents of the taxonomy the visitor can ask for,
- * minus the ones only the words decide (Laya's answer for them would be refused
- * anyway). For the shop that leaves 10 options: one Laya call, inside its
- * 192-token option budget and calibrated temperature. A second round per
+ * minus the ones only the words decide (the decision model's answer for them would be refused
+ * anyway). For the shop that leaves 10 options: one decision call, inside its
+ * 192-token option budget. A second round per
  * message measured no better as shipped, so keep it at 10.
  */
 export function messageIntentCriteria(
@@ -66,7 +64,7 @@ export function messageIntentCriteria(
 	return {
 		chat: "greeting, thanks or small talk, nothing to do with shopping",
 		...Object.fromEntries(
-			Object.entries(layaDescriptions(taxonomy)).filter(
+			Object.entries(askableDescriptions(taxonomy)).filter(
 				([intent]) => !guarded.has(intent),
 			),
 		),
@@ -77,20 +75,20 @@ export const MESSAGE_INTENT_CRITERIA: Record<string, string> =
 	messageIntentCriteria();
 
 /**
- * One cheap Laya `choice` call that decides whether a turn needs the WebMCP/
+ * One cheap `choice` decision call that decides whether a turn needs the WebMCP/
  * MCP tool catalog at all — "привет" vs "подбери ингредиенты для яишницы".
  * Deliberately **not** a `GoapAction`: `plan()`'s backward chaining matches
  * on an action's *static* declared `effects` (see `plan.ts`), but this call
  * picks between many different possible outcomes for the same question, so
  * its result has to shape the `goal` passed into `runPlan` itself, not
  * become one more node inside the graph it produces — same reasoning as the
- * rejected-autopilot section in apps/docs/content/en/drafts/laya-autonomous-webmcp.md, one level up
+ * rejected-autopilot section in docs/trust/drafts/laya-autonomous-webmcp.md, one level up
  * (message routing instead of tool dispatch).
  */
 export async function classifyMessageIntent(
 	config: ClassifyMessageIntentConfig,
 	message: string,
-	/** The message translated to English, when it wasn't English: Laya reads that. */
+	/** The message translated to English, when it wasn't English: the decision model reads that. */
 	english?: string,
 ): Promise<MessageIntent> {
 	return (await classifyMessageIntentDetailed(config, message, english)).intent;
@@ -117,9 +115,9 @@ function intentByWords(
 
 /**
  * Same decision as `classifyMessageIntent`, with where it came from: the
- * words, the site's memory, Laya, or the fallback after Laya failed.
+ * words, the site's memory, the decision model, or the fallback after the decision model failed.
  * Order: words (all of them, or only the dangerous two when `rules` is
- * `guarded`) → memory → Laya on the English text → chat.
+ * `guarded`) → memory → the decision model on the English text → chat.
  */
 export async function classifyMessageIntentDetailed(
 	config: ClassifyMessageIntentConfig,
@@ -139,9 +137,9 @@ export async function classifyMessageIntentDetailed(
 		};
 	}
 
-	// Only the message goes to Laya. The visitor's page and language used to go
-	// along, and Laya let them outweigh the message: "привет" came back as
-	// `navigate`, «купи 1 сыр» as `checkout` (measured, apps/docs/content/en/drafts/laya-autonomous-webmcp.md).
+	// Only the message goes to the decision model. The visitor's page and language used to go
+	// along, and the first decision model let them outweigh the message: "привет" came back as
+	// `navigate`, «купи 1 сыр» as `checkout` (measured, docs/trust/drafts/laya-autonomous-webmcp.md).
 	// "Already on that page" is handled where the page is known (`samePage`).
 	let choice: string | undefined;
 	let probability: number | undefined;
@@ -156,7 +154,7 @@ export async function classifyMessageIntentDetailed(
 			},
 		));
 	} catch {
-		// Laya being down must not lose the message: whatever the words say, else chat.
+		// The decision model being down must not lose the message: whatever the words say, else chat.
 		const rescue =
 			config.cues === false
 				? undefined
@@ -165,14 +163,14 @@ export async function classifyMessageIntentDetailed(
 		return { intent: rescue ?? "chat", source: "fallback" };
 	}
 	if (!choice || !(choice in messageIntentCriteria(taxonomy))) {
-		return { intent: "chat", source: "laya" };
+		return { intent: "chat", source: "model" };
 	}
-	// Laya was measured to call «оформи заказ» `compare` and «удали сыр»
+	// The first decision model was measured to call «оформи заказ» `compare` and «удали сыр»
 	// `addToCart`; paying or emptying the cart by mistake is not recoverable by
 	// a replan, so those two are only ever taken from the words themselves.
 	return {
 		intent: needsTheWords(taxonomy).has(choice) ? "chat" : choice,
-		source: "laya",
+		source: "model",
 		confidence: probability,
 	};
 }
@@ -181,7 +179,7 @@ export async function classifyMessageIntentDetailed(
  * Extends `baseGoal` with the classified intent's usual effects — but only
  * the ones some action in `actions` can actually produce. A thread with no
  * WebMCP/MCP catalog bound to it yet (`threadActionsFor` returning nothing,
- * still the common case — see apps/docs/content/en/drafts/laya-autonomous-webmcp.md) has no action
+ * still the common case — see docs/trust/drafts/laya-autonomous-webmcp.md) has no action
  * producing e.g. `inCart`, so a `"addToCart"`-classified message degrades
  * back to `baseGoal` alone instead of demanding a fact nothing can supply,
  * which `plan()` would otherwise fail outright to reach.

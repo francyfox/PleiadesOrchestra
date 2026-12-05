@@ -48,7 +48,7 @@ describe("createWebMcpActions", () => {
 	test("classifies each tool once and builds preconditions/effects from its intent", async () => {
 		const decisionAgent = fakeDecisionAgent("addToCart");
 
-		// A name that says nothing: Laya sorts it (a name like `add_to_cart` is
+		// A name that says nothing: the decision model sorts it (a name like `add_to_cart` is
 		// read without asking, see `tool-cues.ts`).
 		const actions = await createWebMcpActions({
 			tools: [
@@ -313,7 +313,7 @@ describe("navigation tools and the page the visitor is on", () => {
 		expect(action.preconditions).toEqual({});
 	});
 
-	test("open_page is a navigate tool by its name, without asking Laya", async () => {
+	test("open_page is a navigate tool by its name, without asking the decision model", async () => {
 		const decisionAgent = fakeDecisionAgent("other");
 		const decide = spyOn(decisionAgent, "decide");
 		const [action] = await createWebMcpActions({
@@ -748,7 +748,7 @@ describe("tool arguments written by the function-call model", () => {
 });
 
 describe("tool classification by name", () => {
-	test("a tool whose name says what it does is sorted without asking Laya", async () => {
+	test("a tool whose name says what it does is sorted without asking the decision model", async () => {
 		const decisionAgent = fakeDecisionAgent("removeFromCart");
 
 		const actions = await createWebMcpActions({
@@ -804,7 +804,7 @@ describe("tool classification by name", () => {
 		});
 	});
 
-	test("Laya alone never makes a tool a checkout or a removal", async () => {
+	test("the decision model alone never makes a tool a checkout or a removal", async () => {
 		for (const risky of ["checkout", "removeFromCart"]) {
 			const actions = await createWebMcpActions({
 				tools: [{ name: "do_thing", description: "Does a thing" }],
@@ -829,7 +829,7 @@ describe("tool classification by name", () => {
 	});
 });
 
-describe("choosing an enum parameter: English for Laya, a safe value without it", () => {
+describe("choosing an enum parameter: English for the decision model, a safe value without it", () => {
 	const setStore: WebMcpToolDescriptor = {
 		name: "set_store",
 		description: "Choose a store",
@@ -873,7 +873,7 @@ describe("choosing an enum parameter: English for Laya, a safe value without it"
 		expect(seen).toEqual([{ message: "buy cheese in Astana" }]);
 	});
 
-	test("when Laya cannot be asked (nothing to translate with), the first option is taken", async () => {
+	test("when the decision model cannot be asked (nothing to translate with), the first option is taken", async () => {
 		const action = await chooseAction({
 			async decide(_state, questions) {
 				if ("intent" in questions) {

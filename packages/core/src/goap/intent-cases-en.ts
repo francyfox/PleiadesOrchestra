@@ -1,10 +1,10 @@
 /**
- * What alpha-understand (`apps/alpha-orchestrator`) hands Laya for each
- * Russian case of `intent-cases.ts`: Laya reads English only, and the eval
+ * What alpha-understand (`apps/alpha-orchestrator`) hands the decision model for each
+ * Russian case of `intent-cases.ts`: the decision model reads English only, and the eval
  * (`bun run eval:intents`) must feed it what production does. The eval host
  * has no model for it, so these are written by hand, faithful to the words
  * (not improved toward the expected intent); a real model is a little worse,
- * so the eval's "Laya alone" figure is an upper bound.
+ * so the eval's model-only figure is an upper bound.
  * Latin words stay as typed.
  */
 const ENGLISH: Record<string, string> = {

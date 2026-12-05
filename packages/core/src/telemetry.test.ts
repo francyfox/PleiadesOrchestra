@@ -66,7 +66,7 @@ describe("createTelemetry", () => {
 		const telemetry = createTelemetry([reporter]);
 		telemetry.logLlmState({
 			kind: "classify",
-			provider: "laya",
+			provider: "decider",
 			model: "gamma-decision",
 			latencyMs: 30,
 			ok: true,

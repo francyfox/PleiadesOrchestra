@@ -2,7 +2,7 @@
  * Live accuracy of `classifyMessageIntent` against the decision model:
  *   bun run eval:intents               # summary
  *   bun run eval:intents -- --misses   # also every wrong answer
- * Env: DECISION_BASE_URL (default http://localhost:8090; a URL ending in
+ * Env: DECISION_BASE_URL (unset: delta, FUNCTION_CALL_*; a URL ending in
  * `/decisions` is OpenRouter), DECISION_API_KEY, DECISION_MODEL; or
  * `albedo eval --name intents` takes the running orchestrator's.
  * Both case sets, each message sorted two ways: model alone, and as shipped
@@ -12,20 +12,13 @@
  * (`intent-cases-en.ts`), as production sends the translation.
  */
 
-import { createDecisionAgent } from "#core/decision-agent";
 import type { DecisionAgent } from "#core/decision-types";
 import { INTENT_CASES, INTENT_HOLDOUT } from "#core/goap/intent-cases";
 import { englishOf } from "#core/goap/intent-cases-en";
 import { classifyMessageIntent } from "#core/goap/message-intent";
+import { evalDecisionAgent } from "./decision-from-env.ts";
 
-const laya = createDecisionAgent({
-	baseURL: process.env.DECISION_BASE_URL ?? "http://localhost:8090",
-	apiKey: process.env.DECISION_API_KEY ?? "",
-	...(process.env.DECISION_MODEL
-		? { modelId: process.env.DECISION_MODEL }
-		: {}),
-	telemetry: { logLlmState() {}, logMessageEvent() {} } as never,
-});
+const decider = evalDecisionAgent();
 
 // The model reads English only (like production, where the orchestrator translates
 // first): the Russian cases go along with their English rendering, and the run
@@ -37,7 +30,7 @@ const agent: DecisionAgent = {
 		) {
 			throw new Error("non-English text reached the model");
 		}
-		return laya.decide(state, questions);
+		return decider.decide(state, questions);
 	},
 };
 

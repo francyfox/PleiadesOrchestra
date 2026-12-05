@@ -70,8 +70,6 @@ export interface ComplexResult extends Judged {
 	outputTokens?: number;
 	/** Chat completions delta needed for the case. */
 	deltaCalls: number;
-	/** Laya's share of `latencyMs` (`--laya`). */
-	layaMs?: number;
 	actual: unknown;
 	/** The call itself failed (HTTP, timeout). */
 	error?: string;
@@ -85,6 +83,4 @@ export interface ComplexSummary
 	meanPromptTokens: number;
 	meanOutputTokens: number;
 	meanDeltaCalls: number;
-	/** Without `--laya`: undefined. */
-	meanLayaMs?: number;
 }

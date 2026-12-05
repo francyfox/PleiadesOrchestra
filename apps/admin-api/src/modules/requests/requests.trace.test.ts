@@ -85,6 +85,17 @@ const TOOLS = [
 	{ name: "add_item" },
 ];
 
+/** The parts without the thoughts: what the model «said». */
+const visible = (candidate: Turn) =>
+	candidate.content.parts.filter((part: Turn) => !part.thought);
+
+/** What a response's thought part carries. */
+const thought = (turn: Turn) => {
+	const [part] = turn.response.candidates[0].content.parts;
+	expect(part.thought).toBe(true);
+	return JSON.parse(part.text);
+};
+
 // two browser round trips: find_items, then add_item (clothes shop, not groceries)
 const twoCalls = () =>
 	details(
@@ -125,7 +136,7 @@ describe("buildWebMcpTrace", () => {
 		]);
 		expect(trace[0].userPrompt.message).toBe("order a blue jacket size M");
 		const first = trace[1].response.candidates[0];
-		expect(first.content).toEqual({
+		expect({ ...first.content, parts: visible(first) }).toEqual({
 			role: "model",
 			parts: [
 				{
@@ -157,7 +168,7 @@ describe("buildWebMcpTrace", () => {
 
 	test("ends with the reply text; tools are declared on every turn", () => {
 		const trace = buildWebMcpTrace(twoCalls(), TOOLS) as Turn[];
-		expect(trace.at(-1).response.candidates[0].content.parts).toEqual([
+		expect(visible(trace.at(-1).response.candidates[0])).toEqual([
 			{ text: "Added the jacket." },
 		]);
 		for (const turn of trace.filter((t) => t.userPrompt)) {
@@ -214,8 +225,43 @@ describe("buildWebMcpTrace", () => {
 		) as Turn[];
 		expect(trace).toHaveLength(2);
 		expect(
-			trace[1].response.candidates[0].content.parts[0].functionCall,
+			visible(trace[1].response.candidates[0])[0].functionCall,
 		).toBeDefined();
+	});
+});
+
+describe("buildWebMcpTrace: our data in the standard's own fields", () => {
+	test("each response opens with a thought: the request once, its run's events and model calls", () => {
+		const trace = buildWebMcpTrace(twoCalls(), TOOLS) as Turn[];
+		const first = thought(trace[1]);
+		expect(first.request).toMatchObject({ id: "r1", intent: "addToCart" });
+		expect(first.runs.map((r: Turn) => r.id)).toEqual(["a"]);
+		expect(first.runs[0].events.map((e: Turn) => e.type)).toEqual([
+			"planned",
+			"waiting",
+		]);
+		expect(first.llmCalls.map((c: Turn) => c.model)).toEqual([
+			"tiny-1b",
+			"classifier",
+		]);
+		expect(thought(trace[3]).request).toBeUndefined();
+		expect(trace[1].response.responseId).toBe("a");
+		expect(trace[1].response.createTime).toBe("1970-01-01T00:00:00.000Z");
+	});
+
+	test("a run that called no tool and the calls of no run are not lost", () => {
+		const trace = buildWebMcpTrace(
+			details(
+				{ reply: null, status: "failed" },
+				[run("a", [planned({})]), run("b", [planned({})])],
+				[{ ...call("a", "tiny-1b", 1, 1), planRunId: null }],
+			),
+			TOOLS,
+		) as Turn[];
+		expect(trace).toHaveLength(2);
+		const data = thought(trace[1]);
+		expect(data.runs.map((r: Turn) => r.id)).toEqual(["a", "b"]);
+		expect(data.llmCalls).toHaveLength(1);
 	});
 });
 

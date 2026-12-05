@@ -25,7 +25,7 @@ export interface DecomposedTask {
 	after?: number;
 }
 
-/** `intents`: id -> one-line description, e.g. `layaDescriptions(taxonomy)`; the channel decides the words. */
+/** `intents`: id -> one-line description, e.g. `askableDescriptions(taxonomy)`; the channel decides the words. */
 export function decompositionTool(intents: Record<string, string>) {
 	return {
 		name: "split_message_into_tasks",

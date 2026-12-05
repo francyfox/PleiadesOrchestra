@@ -147,9 +147,9 @@ const modelsContent = {
 				kk: "Шешімдер мекенжайы (Decisions URL)",
 			}),
 			decisionsUrlHint: t({
-				ru: "Нужен моделям типа «Решения», если их адрес не Base URL: корень Laya или .../decisions у OpenRouter. Пусто — оставить сохранённый.",
-				en: "For decision models whose endpoint is not the Base URL: a Laya root, or OpenRouter's .../decisions. Empty keeps the saved one.",
-				kk: "Мекенжайы Base URL емес «Шешімдер» үлгілері үшін: Laya түбірі немесе OpenRouter .../decisions. Бос — сақталғанын қалдыру.",
+				ru: "Нужен моделям типа «Решения», если их адрес не Base URL: корень сервера /v1/systemone или .../decisions у OpenRouter. Пусто — оставить сохранённый.",
+				en: "For decision models whose endpoint is not the Base URL: a /v1/systemone root, or OpenRouter's .../decisions. Empty keeps the saved one.",
+				kk: "Мекенжайы Base URL емес «Шешімдер» үлгілері үшін: /v1/systemone серверінің түбірі немесе OpenRouter .../decisions. Бос — сақталғанын қалдыру.",
 			}),
 			modelId: t({ ru: "Id модели", en: "Model id", kk: "Модель id" }),
 			modelIdHint: t({
