@@ -445,9 +445,20 @@ const invalidForm = () =>
 /** The select's value is "<provider>\t<model id>" (a model id may hold "/" or ":"); the wire body is { provider, model }. */
 const pickPart = (index: 0 | 1) => (form: FormData) =>
 	text(form, "model").split("\t")[index] ?? "";
+/** The fallback selects (same "<provider>\t<model id>" values), in the order shown; an empty one is skipped. The list is always sent: no select = none. */
+const fallbacksOf = (form: FormData) =>
+	form
+		.getAll("fallback")
+		.map(String)
+		.filter(Boolean)
+		.map((v) => ({
+			provider: v.split("\t")[0] ?? "",
+			model: v.split("\t")[1] ?? "",
+		}));
 export const agentPickOverrides: FieldOverrides = {
 	provider: pickPart(0),
 	model: pickPart(1),
+	fallbacks: fallbacksOf,
 };
 
 export const agentActions = {

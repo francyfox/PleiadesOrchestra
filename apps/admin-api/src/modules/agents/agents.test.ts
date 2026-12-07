@@ -18,6 +18,7 @@ describe("agents and providers (proxied)", () => {
 			provider: "openrouter",
 			model: "google/gemini-2.5-flash",
 			baseUrl: "https://openrouter.ai/api/v1",
+			fallbacks: [{ provider: "local-text", model: "vikhr" }],
 			updatedBy: "admin-1",
 			updatedAt: 1,
 		};

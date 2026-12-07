@@ -35,6 +35,7 @@ export const AgentSettingsView = t.Object({
 	provider: nullable(t.String()),
 	model: t.String(),
 	baseUrl: nullable(t.String()),
+	fallbacks: t.Array(t.Object({ provider: t.String(), model: t.String() })),
 	updatedBy: nullable(t.String()),
 	updatedAt: nullable(t.Number()),
 });

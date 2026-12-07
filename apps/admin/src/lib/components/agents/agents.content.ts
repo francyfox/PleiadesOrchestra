@@ -53,6 +53,31 @@ const agentsContent = {
 			}),
 			loading: t({ ru: "Загрузка…", en: "Loading…", kk: "Жүктелуде…" }),
 			model: t({ ru: "Модель", en: "Model", kk: "Модель" }),
+			fallbacks: t({
+				ru: "Запасные модели",
+				en: "Fallback models",
+				kk: "Қосалқы модельдер",
+			}),
+			fallbacksHint: t({
+				ru: "Если выбранная модель не отвечает (лимит, сбой, таймаут), запрос идёт на следующую из списка. Каждый запрос снова начинается с выбранной: она вернётся сама, когда оживёт (проба раз в минуту). Ответ, который уже пошёл, не повторяется.",
+				en: "When the picked model fails (rate limit, outage, timeout) the request goes to the next one of the list. Every request starts at the picked model again, so it comes back by itself once it works (one probe a minute). A reply that has started is not repeated.",
+				kk: "Таңдалған модель жауап бермесе (лимит, ақау, күту уақыты), сұрау тізімдегі келесі модельге барады. Әр сұрау қайтадан таңдалған модельден басталады: ол жұмыс істей бастағанда өзі оралады (минутына бір сынақ). Басталған жауап қайталанбайды.",
+			}),
+			addFallback: t({
+				ru: "Добавить запасную",
+				en: "Add a fallback",
+				kk: "Қосалқы қосу",
+			}),
+			removeFallback: t({
+				ru: "Убрать запасную модель",
+				en: "Remove the fallback",
+				kk: "Қосалқы модельді алып тастау",
+			}),
+			fallbackOrder: t({
+				ru: insert("Запасная {{n}}"),
+				en: insert("Fallback {{n}}"),
+				kk: insert("Қосалқы {{n}}"),
+			}),
 			envServer: t({
 				ru: "сервер из env",
 				en: "env server",
