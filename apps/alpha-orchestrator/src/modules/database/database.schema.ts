@@ -407,6 +407,11 @@ export const agentSettings = sqliteTable("agent_settings", {
 	/** A provider id from `providers.toml`; NULL or one no longer in the file = the env server. */
 	provider: text("provider"),
 	model: text("model"),
+	/** Models tried in order when the pick fails (429, 5xx, timeout); the first of the list is always asked first again once its cooldown ends. */
+	fallbacks: text("fallbacks", { mode: "json" })
+		.$type<{ provider: string; model: string }[]>()
+		.notNull()
+		.default([]),
 	updatedBy: text("updated_by").notNull(),
 	updatedAt: integer("updated_at").notNull(),
 });

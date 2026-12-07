@@ -20,14 +20,22 @@ export const AgentSettingsView = t.Object({
 	model: t.String(),
 	/** Without login/password/query. */
 	baseUrl: t.Nullable(t.String()),
+	/** The saved fallbacks (a gone model stays listed until the next save, but is skipped). */
+	fallbacks: t.Array(t.Object({ provider: t.String(), model: t.String() })),
 	updatedBy: t.Nullable(t.String()),
 	updatedAt: t.Nullable(t.Number()),
 });
 
 /** A model from providers.toml, by provider id and model id. */
-export const AgentPick = t.Object({
+const ModelRef = t.Object({
 	provider: ProviderId,
 	model: t.String({ minLength: 1, maxLength: 200 }),
+});
+
+/** The pick, and optionally its fallbacks in order (left out = the saved ones stay, [] = none). */
+export const AgentPick = t.Object({
+	...ModelRef.properties,
+	fallbacks: t.Optional(t.Array(ModelRef, { maxItems: 5 })),
 });
 
 export const AgentTestResult = t.Object({

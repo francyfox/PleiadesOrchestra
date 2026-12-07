@@ -171,6 +171,85 @@ describe("agent settings", () => {
 		);
 	});
 
+	test("fallbacks: the chain is the pick then its fallbacks in order; omitted keeps them, [] clears, a gone model drops out of the chain", async () => {
+		const { agentSettings, call } = await setup();
+		await call("/providers/openrouter", "PUT", {
+			name: "OpenRouter",
+			baseUrl: "https://openrouter.ai/api/v1",
+			apiKey: "sk-or",
+		});
+		for (const id of ["qwen/qwen3:free", "deepseek/deepseek-v4-flash"])
+			await call("/providers/openrouter/models", "PUT", {
+				id,
+				name: id,
+				types: ["language"],
+				extraBody: {},
+			});
+		const pick = { provider: "openrouter", model: "qwen/qwen3:free" };
+		const paid = {
+			provider: "openrouter",
+			model: "deepseek/deepseek-v4-flash",
+		};
+
+		const saved = await json(
+			await call("/agents/beta-text/model", "PUT", {
+				...pick,
+				fallbacks: [paid, { provider: "local-text", model: "vikhr" }],
+			}),
+		);
+		expect(saved).toMatchObject({
+			fallbacks: [paid, { provider: "local-text", model: "vikhr" }],
+		});
+		expect(agentSettings.chain("beta-text").map((s) => s.model)).toEqual([
+			"qwen/qwen3:free",
+			"deepseek/deepseek-v4-flash",
+			"vikhr",
+		]);
+
+		await call("/agents/beta-text/model", "PUT", pick); // no `fallbacks` key: kept
+		expect(agentSettings.chain("beta-text")).toHaveLength(3);
+
+		await call(
+			"/providers/openrouter/models?model=deepseek%2Fdeepseek-v4-flash",
+			"DELETE",
+		);
+		expect(agentSettings.chain("beta-text").map((s) => s.model)).toEqual([
+			"qwen/qwen3:free",
+			"vikhr",
+		]);
+
+		await call("/agents/beta-text/model", "PUT", { ...pick, fallbacks: [] });
+		expect(agentSettings.chain("beta-text")).toHaveLength(1);
+	});
+
+	test("a fallback that is not in the file, or of another type than the agent takes, is a 400 and saves nothing", async () => {
+		const { agentSettings, call } = await setup(undefined, SEED + SYSTEMONE);
+		const pick = { provider: "local-text", model: "vikhr" };
+		const missing = await call("/agents/beta-text/model", "PUT", {
+			...pick,
+			fallbacks: [{ provider: "local-text", model: "nope" }],
+		});
+		expect(missing.status).toBe(400);
+		const wrongType = await call("/agents/beta-text/model", "PUT", {
+			...pick,
+			fallbacks: [{ provider: "decider", model: "decider" }],
+		});
+		expect(wrongType.status).toBe(400);
+		// The pick again, or one model twice, would be called twice (and paid twice).
+		for (const fallbacks of [
+			[pick],
+			[
+				{ provider: "local-text", model: "vikhr" },
+				{ provider: "local-text", model: "vikhr" },
+			],
+		])
+			expect(
+				(await call("/agents/beta-text/model", "PUT", { ...pick, fallbacks }))
+					.status,
+			).toBe(400);
+		expect(agentSettings.chain("beta-text")).toHaveLength(1);
+	});
+
 	test("a model saved with ?fromProvider&fromId replaces that one: renamed or moved, the agents that picked it follow", async () => {
 		const { agentSettings, call } = await setup();
 		await call("/providers/openrouter", "PUT", {

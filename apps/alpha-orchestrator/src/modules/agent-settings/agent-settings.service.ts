@@ -80,6 +80,12 @@ export function buildEffective(
 	};
 }
 
+/** A model's identity for the fallback cooldown: the same model on another server is another member. */
+export const memberKey = (s: EffectiveSettings) => `${s.baseUrl}|${s.model}`;
+
+/** How long a failed model sits out before one call probes it again. */
+export const FALLBACK_COOLDOWN_MS = 60_000;
+
 /** Request-body fields beyond model/messages, in the AI SDK's `providerOptions` form (camelCase becomes snake_case on the wire). */
 export function providerOptionsOf(settings: EffectiveSettings) {
 	const options = {
@@ -144,6 +150,10 @@ export function createAgentSettings(deps: AgentSettingsDeps) {
 	const row = (id: AgentId) =>
 		db.select().from(agentSettings).where(eq(agentSettings.agentId, id)).get();
 
+	// alpha-understand runs on beta's model until it is given its own.
+	const rowOf = (id: AgentId) =>
+		row(id) ?? (id === "alpha-understand" ? row("beta-text") : undefined);
+
 	function refresh() {
 		for (const id of AGENT_IDS)
 			cache.set(
@@ -151,12 +161,26 @@ export function createAgentSettings(deps: AgentSettingsDeps) {
 				buildEffective(
 					modelTypeOf(id),
 					env[id],
-					// alpha-understand runs on beta's model until it is given its own.
-					row(id) ?? (id === "alpha-understand" ? row("beta-text") : undefined),
+					rowOf(id),
 					providers.providers(),
 					providers.resolveKey,
 				),
 			);
+	}
+
+	/** A model of the file the agent may use; the route answers 400 otherwise. */
+	function modelOf(id: AgentId, ref: { provider: string; model: string }) {
+		const model = providers
+			.providers()
+			.find((p) => p.id === ref.provider)
+			?.models.find((m) => m.id === ref.model);
+		if (!model)
+			throw new AgentSettingsError(
+				`no model "${ref.model}" at provider "${ref.provider}"`,
+			);
+		const type = modelTypeOf(id);
+		if (!model.types.includes(type))
+			throw new AgentSettingsError(`${id} takes ${type} models only`);
 	}
 
 	function changed() {
@@ -195,28 +219,65 @@ export function createAgentSettings(deps: AgentSettingsDeps) {
 				provider: s.provider ?? null,
 				model: s.model,
 				baseUrl: s.baseUrl ? publicEndpoint(s.baseUrl) : null,
+				fallbacks: saved?.fallbacks ?? [],
 				updatedBy: saved?.updatedBy ?? null,
 				updatedAt: saved?.updatedAt ?? null,
 			};
 		},
-		/** Picks a model of the providers file for the agent. */
+		/**
+		 * The pick, then its fallbacks that are still in the file: the order an
+		 * agent asks them in, always from the first (see `withFallback`).
+		 */
+		chain(id: AgentId): EffectiveSettings[] {
+			const saved = rowOf(id);
+			const rest = (saved?.fallbacks ?? []).filter((f) =>
+				providers
+					.providers()
+					.some(
+						(p) =>
+							p.id === f.provider && p.models.some((m) => m.id === f.model),
+					),
+			);
+			return [
+				this.effective(id),
+				...rest.map((f) =>
+					buildEffective(
+						modelTypeOf(id),
+						env[id],
+						{ ...saved, ...f } as Row,
+						providers.providers(),
+						providers.resolveKey,
+					),
+				),
+			];
+		},
+		/** Picks a model of the providers file for the agent, with fallbacks when given. */
 		pick(
 			id: AgentId,
-			pick: { provider: string; model: string },
+			pick: {
+				provider: string;
+				model: string;
+				fallbacks?: { provider: string; model: string }[];
+			},
 			adminId: string,
 		) {
-			const provider = providers
-				.providers()
-				.find((p) => p.id === pick.provider);
-			const model = provider?.models.find((m) => m.id === pick.model);
-			if (!model)
-				throw new AgentSettingsError(
-					`no model "${pick.model}" at provider "${pick.provider}"`,
-				);
-			const type = modelTypeOf(id);
-			if (!model.types.includes(type))
-				throw new AgentSettingsError(`${id} takes ${type} models only`);
-			const values = { ...pick, updatedBy: adminId, updatedAt: now() };
+			modelOf(id, pick);
+			const seen = new Set([`${pick.provider}\t${pick.model}`]);
+			for (const f of pick.fallbacks ?? []) {
+				modelOf(id, f);
+				if (seen.has(`${f.provider}\t${f.model}`))
+					throw new AgentSettingsError(
+						`"${f.model}" is listed twice (the pick counts too)`,
+					);
+				seen.add(`${f.provider}\t${f.model}`);
+			}
+			const values = {
+				provider: pick.provider,
+				model: pick.model,
+				...(pick.fallbacks ? { fallbacks: pick.fallbacks } : {}),
+				updatedBy: adminId,
+				updatedAt: now(),
+			};
 			db.insert(agentSettings)
 				.values({ agentId: id, ...values })
 				.onConflictDoUpdate({ target: agentSettings.agentId, set: values })
