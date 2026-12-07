@@ -107,7 +107,7 @@ const authContent = {
 					en: "privacy policy",
 					kk: "құпиялылық саясатын",
 				}),
-				after: t({ ru: "", en: "", kk: "қабылдаймын" }),
+				after: t({ ru: " ", en: " ", kk: "қабылдаймын" }),
 			},
 			sent: t({
 				ru: insert(
