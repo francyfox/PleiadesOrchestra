@@ -30,6 +30,13 @@ export type {
 } from "#core/decision-types";
 export type { DeltaDecisionAgentConfig } from "#core/delta-decision-agent";
 export { createDeltaDecisionAgent } from "#core/delta-decision-agent";
+export {
+	type Breaker,
+	createBreaker,
+	type Member,
+	withFallback,
+	withFallbackCall,
+} from "#core/fallback";
 export type {
 	ChatMessage,
 	FillOnceInput,
