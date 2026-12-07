@@ -11,6 +11,7 @@ export const TraceEventType = t.UnionEnum([
 	"waiting",
 	"action_finished",
 	"action_failed",
+	"sensor_write_dropped",
 	"replan",
 	"killed",
 	"finished",

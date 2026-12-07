@@ -168,6 +168,7 @@ export {
 	runnableTasks,
 	runPlan,
 	SCOPE_ALL,
+	SENSOR_FACTS,
 	SESSION_FACTS,
 	STATED_ATTRIBUTES,
 	samePage,

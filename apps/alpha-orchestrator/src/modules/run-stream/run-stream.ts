@@ -23,6 +23,7 @@ import {
 	REPLY_GOAL,
 	TOOL_ERROR_REPLY_FACT,
 } from "../goap/goap.service.ts";
+import { APP_SENSOR_FACTS } from "../goap/goap.types.ts";
 import { finishPlanRun } from "../plan-runs/plan-runs.service.ts";
 import type { RunBinding } from "../run-binding/run-binding.ts";
 import { encodeNdjsonLine } from "../streaming/streaming.service.ts";
@@ -233,6 +234,7 @@ async function executeRun(
 	if (started) send(started);
 
 	const runOptions = {
+		sensorFacts: APP_SENSOR_FACTS,
 		signal: input.signal,
 		// A tool that answers "error" (or a search with no hits) is not worth
 		// a third try: replanning would only pick the same action again.

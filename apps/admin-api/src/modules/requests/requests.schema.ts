@@ -199,6 +199,8 @@ export const NodeDetail = t.Object({
 	/** The plan chosen at the start of this node's round (understand node: the first plan; a replan: the round's first step). */
 	plan: nullable(NodePlan),
 	error: nullable(t.String()),
+	/** Facts the run was given that this action tried to write; the executor dropped them (a bug in the action). */
+	droppedSensors: nullable(t.Array(t.String())),
 	/** The understand node only: alpha-understand's answer, parsed. */
 	understood: nullable(Understood),
 	calls: t.Array(NodeCall),

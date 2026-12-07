@@ -84,6 +84,9 @@
 		{@render row($content.detail.alternatives.value, detail.plan.alternatives.map((a) => `${a.name} (${a.cost}): ${a.why}`).join("\n"), true)}
 	{/if}
 	{@render row($content.detail.error.value, detail.error)}
+	{#if detail.droppedSensors?.length}
+		{@render row($content.detail.droppedSensors.value, detail.droppedSensors.join(", "), true)}
+	{/if}
 	{#if detail.understood}
 		{@render row($content.detail.english.value, detail.understood.en)}
 		<div class="py-2 text-sm">

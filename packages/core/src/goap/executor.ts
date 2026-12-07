@@ -1,3 +1,4 @@
+import { PAGE_FACT, PAGE_LANG_FACT } from "#core/goap/page";
 import { plan } from "#core/goap/plan";
 import type {
 	BaseContext,
@@ -10,6 +11,28 @@ import type {
 	WaitingOn,
 	WorldState,
 } from "#core/goap/types";
+import {
+	STATED_ATTRIBUTES,
+	TIME_ZONE_FACT,
+	TODAY_FACT,
+} from "#core/goap/understanding";
+
+/**
+ * Facts the run is GIVEN (the visitor's words, the page, the date), written
+ * before planning: an action reads them and reacts, never rewrites them.
+ * A real answer that tries is dropped key by key; a declared effect is refused.
+ */
+export const SENSOR_FACTS: readonly string[] = [
+	"userMessage",
+	"userMessageRaw",
+	"userMessageEn",
+	"catalogLang",
+	STATED_ATTRIBUTES,
+	PAGE_FACT,
+	PAGE_LANG_FACT,
+	TODAY_FACT,
+	TIME_ZONE_FACT,
+];
 
 // Epoch ms with a fraction: code steps (planning, a template reply) take microseconds.
 const preciseNow = () => performance.timeOrigin + performance.now();
@@ -38,6 +61,8 @@ export interface RunPlanOptions {
 	tracer?: PlanTracer;
 	/** Checked before planning and before each action; also passed through to `execute()` as `ctx.signal` for actions that can abort their own work (e.g. a `fetch` call). Aborting stops the run between actions, not mid-`execute()` — see the KILLED state in `apps/docs/content/en/drafts/goap-actions.md`. */
 	signal?: AbortSignal;
+	/** Facts no action may write (see `SENSOR_FACTS`); the app passes the core ones plus its own. */
+	sensorFacts?: readonly string[];
 }
 
 export interface RunPlanResult {
@@ -192,6 +217,27 @@ interface Run {
 	onStep?: (step: PlanStep) => void;
 	/** Times each action finished without its promised effects, across attempts. */
 	failures: Map<string, number>;
+	sensors: Set<string>;
+}
+
+/** What an action really wrote, minus the facts it may not touch; a dropped key is traced. */
+function withoutSensors(
+	run: Run,
+	attemptIndex: number,
+	action: string,
+	facts: Partial<WorldState>,
+): Partial<WorldState> {
+	const keys = Object.keys(facts).filter((key) => run.sensors.has(key));
+	if (!keys.length) return facts;
+	run.emit({
+		type: "sensor_write_dropped",
+		attempt: attemptIndex,
+		action,
+		keys,
+	});
+	return Object.fromEntries(
+		Object.entries(facts).filter(([key]) => !run.sensors.has(key)),
+	);
 }
 
 type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
@@ -323,11 +369,20 @@ async function attempt(
 			}
 			const { action, outcome, actionStartedAt } = result.value;
 			if (isWaitingResult(outcome)) {
-				if (outcome.facts) nextState = { ...nextState, ...outcome.facts };
+				if (outcome.facts)
+					nextState = {
+						...nextState,
+						...withoutSensors(run, attemptIndex, action.name, outcome.facts),
+					};
 				waiting = { action, on: outcome.waiting };
 				continue;
 			}
-			const observedEffects = outcome;
+			const observedEffects = withoutSensors(
+				run,
+				attemptIndex,
+				action.name,
+				outcome,
+			);
 			emit({
 				type: "action_finished",
 				attempt: attemptIndex,
@@ -423,6 +478,13 @@ export async function runPlan(options: RunPlanOptions): Promise<RunPlanResult> {
 		maxActionFailures,
 		onStep,
 	} = options;
+	const sensors = new Set(options.sensorFacts ?? SENSOR_FACTS);
+	for (const action of actions)
+		for (const key of Object.keys(action.effects))
+			if (sensors.has(key))
+				throw new Error(
+					`action "${action.name}" declares the sensor fact "${key}" as an effect`,
+				);
 	const startedAt = preciseNow();
 	const run: Run = {
 		goal,
@@ -434,6 +496,7 @@ export async function runPlan(options: RunPlanOptions): Promise<RunPlanResult> {
 		maxActionFailures,
 		onStep,
 		failures: new Map(),
+		sensors,
 		emit: (event) => {
 			if (!tracer) return;
 			// Tracing is observability — a buggy tracer must never change the run.

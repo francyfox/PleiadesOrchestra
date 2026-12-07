@@ -623,6 +623,30 @@ describe("buildRequestView", () => {
 		expect(byLabel(view, "later")?.detail.error).toContain("checkoutComplete");
 	});
 
+	test("facts an action tried to write over the run's input are listed on its step", () => {
+		const view = buildRequestView(
+			details([
+				run("r1", T0, [
+					planned(T0 + 100, ["reply"]),
+					started(T0 + 110, "reply"),
+					ev("sensor_write_dropped", T0 + 120, "reply", {
+						keys: ["userMessage", "page:lang"],
+					}),
+					ev("action_finished", T0 + 120, "reply", {
+						durationMs: 10,
+						expectedEffects: { replied: true },
+						observedEffects: { replied: true },
+					}),
+				]),
+			]),
+		);
+		expect(byLabel(view, "reply")?.detail.droppedSensors).toEqual([
+			"userMessage",
+			"page:lang",
+		]);
+		expect(byLabel(view, "reply")?.status).toBe("done");
+	});
+
 	test("what alpha-understand read is on the understand node, parsed from the raw answer, with the call's prompt and retries", () => {
 		const raw = JSON.stringify({
 			en: "buy 2 red shirts",
