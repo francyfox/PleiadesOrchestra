@@ -18,6 +18,8 @@ export interface ListItem {
 	quantity: number;
 	/** What the site wants to be told to act on this entry (a cart line's `key`); the name when absent. */
 	ref?: string;
+	/** The values that tell variations of one name apart (colour, size). */
+	variant?: string[];
 }
 
 /** The list stored in fact `key`; empty when the fact is absent or not a list. */

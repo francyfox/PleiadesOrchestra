@@ -35,6 +35,7 @@ import {
 	SCOPE_ALL,
 } from "#core/goap/list-removal";
 import { PAGE_FACT, samePage } from "#core/goap/page";
+import { withoutFilterWords } from "#core/goap/product-request";
 import {
 	FOUND_ITEMS,
 	MISSING_ITEMS,
@@ -280,6 +281,22 @@ const MAX_FACT_CHARS = 200;
 /** Longest tool answer shown to the function-call model (its context is small). */
 const MAX_ANSWER_CHARS = 1500;
 
+/**
+ * A product id that no answer of the site, kept item or message of the visitor
+ * holds: the model made it up (`id: 2` after a search that found nothing).
+ */
+export function unseenId(state: WorldState, id: string | number): boolean {
+	if (!Object.keys(state).some((key) => /^webmcp:.*:text$/.test(key)))
+		return false;
+	const token = new RegExp(
+		`(?<![\\p{L}\\p{N}])${String(id).replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}(?![\\p{L}\\p{N}])`,
+		"u",
+	);
+	return !Object.values(state).some(
+		(value) => typeof value === "string" && token.test(value),
+	);
+}
+
 /** Short, plain facts of the run for the prompt. */
 function factsForModel(state: WorldState): Record<string, unknown> {
 	const facts: Record<string, unknown> = {};
@@ -369,7 +386,17 @@ async function argumentsFor(
 		// What earlier steps already settled (the parsed query, the product the
 		// search picked) beats what a small model wrote for the same parameter;
 		// the model adds the rest (filters, ingredients, …).
-		return { ...written, ...mechanical() };
+		const settled: Record<string, unknown> = mechanical();
+		if (typeof settled.query === "string") {
+			const query = withoutFilterWords(
+				settled.query,
+				Object.keys(schema.properties ?? {}),
+			);
+			// Nothing but a filter was in it: the model's own keywords, if any, stand.
+			if (query) settled.query = query;
+			else delete settled.query;
+		}
+		return { ...written, ...settled };
 	} catch (error) {
 		onError?.(error, { tool: tool.name });
 		return mechanical();
@@ -436,6 +463,18 @@ function needsKey(tool: WebMcpToolDescriptor): boolean {
 	);
 }
 
+/** Shop-domain layer: a required PRODUCT id (by the schema's own words), which only a search answer shows. */
+function needsProductId(tool: WebMcpToolDescriptor): boolean {
+	const { properties, required = [] } = tool.inputSchema ?? {};
+	return required.some((name) => {
+		const property = properties?.[name] as { description?: string } | undefined;
+		return (
+			/^product_?id$/i.test(name) ||
+			(name === "id" && /product/i.test(property?.description ?? ""))
+		);
+	});
+}
+
 /** A remover that has to be told WHAT to remove (it has required parameters). */
 function needsItem(tool: WebMcpToolDescriptor): boolean {
 	const schema = tool.inputSchema;
@@ -449,6 +488,8 @@ function needsItem(tool: WebMcpToolDescriptor): boolean {
 const NOT_SAID = "not_said";
 /** The extra option of a required parameter: the visitor asked for something the list does not have. */
 const NOT_IN_LIST = "not_in_list";
+const ORDER_WORDS =
+	/\b(cheap(er|est)?|expensive|priciest|most|least|lowest|highest|newest|latest|best|biggest|sort(ed)?)\b/i;
 /** An optional parameter is set only when the model is at least this sure. */
 const OPTIONAL_MIN_PROBABILITY = 0.5;
 
@@ -531,7 +572,13 @@ function createParameterChoiceAction(
 			// No list at all (understand failed/off) keeps asking, as before.
 			const stated = readStatedAttributes(ctx.state);
 			const said = stated ? matchingAttributes(stated, parameter) : [];
-			if (stated && said.length === 0 && !parameter.required) {
+			// «The cheapest» states no attribute, yet it is what an order of results is for.
+			const asksForOrder =
+				/sort|order/i.test(parameter.name) &&
+				ORDER_WORDS.test(
+					String(ctx.state.userMessageEn ?? ctx.state.userMessage ?? ""),
+				);
+			if (stated && said.length === 0 && !parameter.required && !asksForOrder) {
 				return { [flag]: true };
 			}
 			// The decision model reads English: the translation of the message when there is one.
@@ -685,6 +732,12 @@ export async function createWebMcpActions(
 				cost: costFor(tool) + taxonomy.specialistPenalty(tool.name, intent),
 				preconditions: {
 					...preconditionsOf(intent, taxonomy),
+					// The id comes from a search, as for a cart add («add to favorites»).
+					...(intent !== "search" &&
+					intent !== "removeFromCart" &&
+					needsProductId(tool)
+						? preconditionsOf("addToCart", taxonomy)
+						: {}),
 					...needsChoices,
 				},
 				effects: { ...effectsOf(intent, taxonomy), [toolResultKey]: true },
@@ -840,7 +893,14 @@ export async function createWebMcpActions(
 					const listed =
 						callState[SCOPE_ALL] === true
 							? onList
-							: pickListed(onList, namedItem(callState));
+							: pickListed(onList, namedItem(callState), {
+									text: String(
+										callState.userMessageEn ?? callState.userMessage ?? "",
+									),
+									stated: (readStatedAttributes(callState) ?? []).map((a) =>
+										String(a.value),
+									),
+								});
 					// Nothing named and several things in the cart: ask, don't pick.
 					if (
 						onList.length > 1 &&
@@ -924,6 +984,18 @@ export async function createWebMcpActions(
 						.map(([name]) => name);
 					for (const name of placeholders) {
 						problems.push(`${name} is a placeholder, not a real id`);
+					}
+					// Only for an id the model wrote: one from the site's list is real.
+					const productId = args.id ?? args.product_id;
+					if (
+						!removal &&
+						needsProductId(tool) &&
+						(typeof productId === "number" || typeof productId === "string") &&
+						unseenId(callState, productId)
+					) {
+						const name = args.id === undefined ? "product_id" : "id";
+						problems.push(`${name} ${productId} is in no answer of the site`);
+						placeholders.push(name);
 					}
 					if (problems.length > 0) {
 						config.onError?.(

@@ -272,15 +272,38 @@ export async function understandMessage(
 		if (!task || typeof task.intent !== "string") return undefined;
 		if (!(task.intent in intents)) continue;
 		if (typeof task.text !== "string" || !task.text.trim()) return undefined;
-		if (!Array.isArray(task.items) || !task.items.every(validItem))
-			return undefined;
+		if (!Array.isArray(task.items)) return undefined;
+		// A nameless item costs that item, not the translation and the other tasks.
+		const items = task.items.filter(
+			(item) => typeof item?.name !== "string" || item.name.trim() !== "",
+		);
+		if (!items.every(validItem)) return undefined;
 		kept.push({
 			...(task as UnderstoodTask),
+			items,
 			attributes: cleanAttributes(task.attributes),
 		});
 	}
 	// Every task had an unknown intent: not understood, rather than small talk.
 	if (tasks.length > 0 && kept.length === 0) return undefined;
+	// Latin words and numbers stay as typed. Lost ones mean the model wrote the quoted
+	// request instead of this message (and it was run again): ask without the quote.
+	if (
+		extra.replyTo &&
+		answer.answersPending !== true &&
+		(message.match(/[a-z0-9]{2,}/gi) ?? []).some(
+			(word) => !en.toLowerCase().includes(word.toLowerCase()),
+		)
+	) {
+		return understandMessage(
+			agent,
+			intents,
+			message,
+			catalogLanguage,
+			context,
+			{ today: extra.today },
+		);
+	}
 	return {
 		en: en.trim(),
 		tasks: kept,

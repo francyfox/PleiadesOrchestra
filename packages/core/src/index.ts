@@ -180,6 +180,7 @@ export {
 	TOOL_INTENTS,
 	toolErrorCodeOf,
 	toolErrorText,
+	toolsNamedBesideCart,
 	translateTexts,
 	understandMessage,
 } from "#core/goap/index";

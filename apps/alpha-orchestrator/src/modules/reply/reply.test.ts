@@ -194,6 +194,51 @@ const sayEnglish = (en: string) => ({
 	fillArguments: async () => ({ en, tasks: [] }),
 });
 
+describe("alpha-understand found nothing to do", () => {
+	async function prepare(message: string, english: string) {
+		let decisions = 0;
+		const deps = {
+			worldStateStore: new InMemoryWorldStateStore(),
+			webmcpCatalog: new Map([["t1", [action("set_pizza_size")]]]),
+			actions: [],
+			intentSets: () => [],
+			understandAgent: {
+				fillArguments: async () => ({ en: english, tasks: [] }),
+			},
+			decisionAgent: {
+				async decide() {
+					decisions += 1;
+					return {};
+				},
+			},
+			intentMemory: { classify: () => undefined },
+			now: () => 0,
+		} as unknown as ReplyDeps;
+		const visitor = { id: "u", channelId: "c" } as VisitorRow;
+		const prepared = await prepareNewMessage(
+			deps,
+			visitor,
+			"t1",
+			"run-1",
+			message,
+			{},
+		);
+		return { prepared, decisions };
+	}
+
+	test("small talk is answered without asking any tool", async () => {
+		const { prepared, decisions } = await prepare("привет", "hello");
+		expect(decisions).toBe(0);
+		expect(Object.keys(prepared.goal)).toEqual(["replied"]);
+		expect(prepared.state.messageIntent).toBe("chat");
+	});
+
+	test("checkout words are still read", async () => {
+		const { prepared } = await prepare("оформи заказ", "check out");
+		expect(prepared.state.messageIntent).toBe("checkout");
+	});
+});
+
 describe("alpha-understand reads the assistant message the visitor answers", () => {
 	async function understandRequest(
 		history: { role: "user" | "assistant"; content: string }[],
@@ -831,12 +876,19 @@ describe("prepareNewMessage: a channel without intent sets", () => {
 			severalTasks?: boolean;
 			/** P(true) of «does the visitor only ask which choices there are?». */
 			asks?: number;
+			/** Facts kept from the thread's earlier turns. */
+			session?: Record<string, string>;
 		} = {},
 	) {
 		const asked: string[][] = [];
 		const split: string[] = [];
+		const worldStateStore = new InMemoryWorldStateStore();
+		await worldStateStore.save("t1", {
+			state: options.session ?? {},
+			goal: {},
+		});
 		const deps = {
-			worldStateStore: new InMemoryWorldStateStore(),
+			worldStateStore,
 			webmcpCatalog: new Map([
 				[
 					"t1",
@@ -937,6 +989,124 @@ describe("prepareNewMessage: a channel without intent sets", () => {
 		expect(asked).toHaveLength(0);
 	});
 
+	test("a tool that needs a found product reuses the last one, or asks which", async () => {
+		const favorite: GoapAction = {
+			...tool("add_to_favorites", "Save a product to the favorites."),
+			preconditions: { catalogSearched: true, requestParsed: true },
+		};
+		const run = (session: Record<string, string>) =>
+			prepare("добавь в избранное", "add_to_favorites", {
+				extra: [favorite],
+				session,
+			});
+		expect(
+			(await run({ lastProduct: "Desk Lamp" })).prepared.state,
+		).toMatchObject({ query: "Desk Lamp", requestParsed: true });
+		expect((await run({})).prepared.state).toMatchObject({
+			noProductNamed: true,
+		});
+	});
+
+	test("with the shop preset too, a tool the message names beats the cart add", async () => {
+		const adds: GoapAction = {
+			...tool("add_to_cart", "Put a product in the cart."),
+			effects: { inCart: true, "toolResult:add_to_cart": true },
+		};
+		const { prepared, asked } = await prepare(
+			"add float kickboard to favorites",
+			"add_to_favorites",
+			{
+				sets: ["shop"],
+				extra: [adds, tool("add_to_favorites", "Save a product.")],
+			},
+		);
+		expect(prepared.goal).toMatchObject({
+			"toolResult:add_to_favorites": true,
+		});
+		expect(prepared.goal.inCart).toBeUndefined();
+		expect(asked.flat()).toContain("add_to_cart");
+	});
+
+	test("a removal that names favorites goes there, never to the cart", async () => {
+		const { prepared, asked } = await prepare(
+			"remove float kickboard from favorites",
+			"remove_from_favorites",
+			{
+				sets: ["shop"],
+				extra: [
+					{
+						...tool("clear_cart", "Empty the cart."),
+						effects: { inCart: false, "toolResult:clear_cart": true },
+					},
+					tool("remove_from_favorites", "Remove a saved product."),
+				],
+			},
+		);
+		expect(prepared.goal).toMatchObject({
+			"toolResult:remove_from_favorites": true,
+		});
+		expect(prepared.goal.inCart).toBeUndefined();
+		expect(asked.flat()).not.toContain("clear_cart");
+	});
+
+	test("a checkout never puts anything in the cart by itself", async () => {
+		const checkout: GoapAction = {
+			...tool("checkout", "Take the cart to checkout."),
+			preconditions: { inCart: true },
+			effects: { checkoutComplete: true, "toolResult:checkout": true },
+		};
+		const options = { sets: ["shop"], extra: [checkout] };
+		const bare = await prepare("place the order", "checkout", options);
+		expect(bare.prepared.state.inCart).toBe(true);
+		// A named product is still added first.
+		const named = await prepare("order two towels", "checkout", options);
+		expect(named.prepared.state.inCart).toBeUndefined();
+	});
+
+	describe("a message no intent has a tool for is offered the site's other tools", () => {
+		const reader: GoapAction = {
+			...tool("search_site", "Delivery, returns, payment."),
+			effects: { listRead: true, "toolResult:search_site": true },
+		};
+		const adds: GoapAction = {
+			...tool("add_to_cart", "Put a product in the cart."),
+			effects: { inCart: true, "toolResult:add_to_cart": true },
+		};
+		const options = { sets: ["shop"], extra: [reader, adds] };
+
+		test("the model picks one, never a cart or checkout tool", async () => {
+			const { prepared, asked } = await prepare(
+				"how much is delivery?",
+				"search_site",
+				options,
+			);
+			expect(prepared.goal).toMatchObject({ "toolResult:search_site": true });
+			// Cart changes only come from the intent.
+			expect(asked.flat()).not.toContain("add_to_cart");
+		});
+
+		test("no tool fits: a plain reply", async () => {
+			const { prepared } = await prepare("thanks!", "chat", options);
+			expect(Object.keys(prepared.goal)).toEqual(["replied"]);
+		});
+	});
+
+	test("a filter the site has no tool for is a search", async () => {
+		const search: GoapAction = {
+			...tool("search_products", "Search the catalog."),
+			effects: {
+				catalogSearched: true,
+				"toolResult:search_products": true,
+			},
+		};
+		const { prepared } = await prepare(
+			"show wetsuits cheaper than 150 dollars",
+			"filter",
+			{ sets: ["shop"], extra: [search] },
+		);
+		expect(prepared.goal).toMatchObject({ catalogSearched: true });
+	});
+
 	describe("an intent the words give narrows the tools", () => {
 		const adds = (name: string): GoapAction => ({
 			...tool(name, `Put things in the cart (${name}).`),
@@ -1004,9 +1174,18 @@ describe("prepareNewMessage: a channel without intent sets", () => {
 		expect(asked).toHaveLength(0);
 	});
 
-	test("a channel with the shop set keeps the intent flow", async () => {
-		const { asked } = await prepare("show my cart", "get_cart", {
+	test("a channel with the shop set keeps the intent flow while the intent has a tool", async () => {
+		const { asked } = await prepare("find sneakers", "search", {
 			sets: ["shop"],
+			extra: [
+				{
+					...tool("search_products", "Search the catalog."),
+					effects: {
+						catalogSearched: true,
+						"toolResult:search_products": true,
+					},
+				},
+			],
 		});
 		expect(asked.every((round) => !round.includes("set_pizza_size"))).toBe(
 			true,

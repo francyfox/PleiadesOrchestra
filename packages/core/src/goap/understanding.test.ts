@@ -57,12 +57,6 @@ test("unusable answers are undefined", async () => {
 				{ intent: "search", text: "a", items: [{ name: "a", quantity: -1 }] },
 			],
 		},
-		{
-			en: "x",
-			tasks: [
-				{ intent: "search", text: "a", items: [{ name: " ", quantity: 1 }] },
-			],
-		},
 	];
 	for (const answer of bad)
 		expect(
@@ -74,6 +68,19 @@ test("unusable answers are undefined", async () => {
 		},
 	};
 	expect(await understandMessage(failing, INTENTS, "x", "en")).toBeUndefined();
+});
+
+test("an item with no name is dropped, the translation stays", async () => {
+	const task = {
+		intent: "search",
+		text: "a lamp",
+		items: [{ name: " ", quantity: 1 }],
+	};
+	const answer = { en: "a lamp", tasks: [task] };
+	expect(
+		(await understandMessage(fake(answer), INTENTS, "x", "en"))?.tasks[0]
+			?.items,
+	).toEqual([]);
 });
 
 test("a task with an unknown intent is dropped when others remain", async () => {
