@@ -92,6 +92,54 @@ function explained(tool: ToolOption): string {
 		: label(tool);
 }
 
+/** Words of a tool's name that say what it does, not what it is about. */
+const ACTION_WORDS = new Set([
+	"add",
+	"get",
+	"list",
+	"remove",
+	"update",
+	"show",
+	"view",
+	"apply",
+	"clear",
+	"find",
+	"search",
+	"set",
+	"to",
+	"from",
+]);
+
+const nounsOf = (name: string): string[] =>
+	nameWords(name)
+		.toLowerCase()
+		.split(/\s+/)
+		.filter((word) => word && !ACTION_WORDS.has(word))
+		.map((word) => word.replace(/s$/, ""));
+
+/**
+ * The tools the message itself names by what they are about («favorites» →
+ * `add_to_favorites`) that the intent's words would have dropped: «add … to
+ * favorites» says «add», and the one tool that adds to the cart took it. A noun
+ * the intent's own tools have («cart») names nothing new.
+ */
+function namedBeside(
+	message: string,
+	chosen: ToolOption[],
+	rest: ToolOption[],
+): ToolOption[] {
+	const said = new Set(
+		message
+			.toLowerCase()
+			.split(/[^\p{L}\p{N}]+/u)
+			.map((word) => word.replace(/s$/, "")),
+	);
+	const known = new Set(chosen.flatMap((tool) => nounsOf(tool.name)));
+	return rest.filter((tool) =>
+		nounsOf(tool.name).some((noun) => said.has(noun) && !known.has(noun)),
+	);
+}
+
 export async function chooseTool(
 	config: ChooseToolConfig,
 	message: string,
@@ -111,9 +159,18 @@ export async function chooseTool(
 					intentEffects.every(([key, value]) => tool.effects?.[key] === value),
 				)
 			: [];
-	const only = ofIntent.length === 1 ? ofIntent[0] : undefined;
+	const named =
+		ofIntent.length > 0
+			? namedBeside(
+					message,
+					ofIntent,
+					safe.filter((tool) => !ofIntent.includes(tool)),
+				)
+			: [];
+	const kept = [...ofIntent, ...named];
+	const only = kept.length === 1 ? kept[0] : undefined;
 	if (only) return { kind: "tool", tool: only.name, via: "words" };
-	const offered = ofIntent.length > 0 ? ofIntent : safe;
+	const offered = kept.length > 0 ? kept : safe;
 	const toolCriteria = Object.fromEntries(
 		offered.map((tool) => [tool.name, label(tool)]),
 	);

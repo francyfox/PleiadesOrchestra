@@ -70,6 +70,11 @@ const settingsContent = {
 				en: "A 30-day key gives an AI client read-only access to the panel. Rotating your token revokes every key.",
 				kk: "30 күндік кілт ЖИ-клиентке панельге тек оқу рұқсатын береді. Токенді ауыстыру барлық кілттерді жояды.",
 			}),
+			descriptionCustomer: t({
+				ru: "Ключ на 30 дней даёт ИИ-клиенту доступ только на чтение к данным ваших сайтов. Смена пароля или блокировка аккаунта отзывает все ключи.",
+				en: "A 30-day key gives an AI client read-only access to your own sites' data. Changing your password or blocking the account revokes every key.",
+				kk: "30 күндік кілт ЖИ-клиентке сіздің сайттарыңыздың деректеріне тек оқу рұқсатын береді. Құпиясөзді ауыстыру немесе аккаунтты бұғаттау барлық кілттерді жояды.",
+			}),
 			generate: t({
 				ru: "Создать ключ",
 				en: "Generate key",

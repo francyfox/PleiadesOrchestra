@@ -290,3 +290,64 @@ describe("«remove everything»: read the list, then remove each item", () => {
 		});
 	});
 });
+
+// A shop that removes by the key its cart answer shows (the demo shop's `remove_cart_item`).
+const REMOVE_CART_ITEM = tool(
+	"remove_cart_item",
+	{ key: { type: "string", description: "Cart item key (from get_cart)" } },
+	["key"],
+);
+const cartOf = (...items: [key: string, name: string][]) =>
+	JSON.stringify({
+		items: items.map(([key, name]) => ({ key, name, quantity: 1 })),
+	});
+
+describe("removing by a key the cart answer shows", () => {
+	const answer = (cart: string) => (call: WebMcpToolCallPayload) =>
+		call.tool === "get_cart" ? cart : "Removed.";
+
+	test("the cart is read first and the named item's key is sent, no model needed", async () => {
+		const { calls, succeeded } = await turn(
+			[GET_CART, REMOVE_CART_ITEM],
+			"remove the dive computer",
+			answer(cartOf(["k1", "Dry Top Snorkel"], ["k2", "Abyss Dive Computer"])),
+			{ query: "Abyss Dive Computer" },
+		);
+		expect(calls).toEqual([
+			{ tool: "get_cart", arguments: {} },
+			{ tool: "remove_cart_item", arguments: { key: "k2" } },
+		]);
+		expect(succeeded).toBe(true);
+	});
+
+	test("«remove from cart» naming nothing removes the only item", async () => {
+		const { calls, succeeded } = await turn(
+			[GET_CART, REMOVE_CART_ITEM],
+			"удали из корзины",
+			answer(cartOf(["k2", "Abyss Dive Computer"])),
+		);
+		expect(calls.map((call) => call.arguments)).toEqual([{}, { key: "k2" }]);
+		expect(succeeded).toBe(true);
+	});
+
+	test("naming nothing with several items asks which one instead of guessing", async () => {
+		const { calls, state } = await turn(
+			[GET_CART, REMOVE_CART_ITEM],
+			"удали из корзины",
+			answer(cartOf(["k1", "Dry Top Snorkel"], ["k2", "Abyss Dive Computer"])),
+		);
+		expect(calls.map((call) => call.tool)).toEqual(["get_cart"]);
+		expect(String(state.missingParams)).toContain("remove_cart_item");
+	});
+
+	test("an empty cart ends the removal truthfully", async () => {
+		const { calls, succeeded, state } = await turn(
+			[GET_CART, REMOVE_CART_ITEM],
+			"удали из корзины",
+			answer("The cart is empty."),
+		);
+		expect(calls.map((call) => call.tool)).toEqual(["get_cart"]);
+		expect(succeeded).toBe(true);
+		expect(state.listEmpty).toBe(true);
+	});
+});

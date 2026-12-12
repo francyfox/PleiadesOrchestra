@@ -266,6 +266,26 @@ export function scopeFacts(state: WorldState): Partial<WorldState> | undefined {
 		: undefined;
 }
 
+/** What the visitor named to remove (`query` from alpha-understand or the request parser), if anything. */
+export const namedItem = (state: WorldState): string =>
+	String(state.query ?? state.product ?? "").trim();
+
+/**
+ * Of the items the site listed, the ones a removal that is not «everything»
+ * means: the one the visitor named, else the only one there is. Several with
+ * nothing named is not guessed (`[]`: the reply asks which).
+ */
+export function pickListed(items: ListItem[], named: string): ListItem[] {
+	if (!named) return items.length === 1 ? items : [];
+	const said = named.toLowerCase();
+	return items
+		.filter((item) => {
+			const name = item.name.toLowerCase();
+			return name.includes(said) || said.includes(name);
+		})
+		.slice(0, 1);
+}
+
 const singular = (word: string) => word.replace(/s$/, "");
 
 /** Words two tool names share («get_cart» / «update_cart_item» → cart). */
@@ -314,7 +334,9 @@ export function namedReader(
 }
 
 /**
- * The catalog for a request about every item: a remover that needs an item
+ * The catalog for a request that needs the list: every item, an item named by
+ * nothing («remove from the cart»), or a remover that takes a key from the
+ * list's answer (`identifiesByKey`). A remover that needs an item
  * waits for the list to be read (`scopedPreconditions`), and of several tools
  * that read, only those named closest to a remover stay readers (`get_cart`
  * next to `update_cart_item`, not `get_staples`). A remover that needs no item
@@ -325,17 +347,22 @@ export function bindListScope(
 	actions: GoapAction[],
 	state: WorldState,
 ): GoapAction[] {
-	if (state[SCOPE_ALL] !== true) return actions;
+	if (state[SCOPE_ALL] !== true && state.messageIntent !== "removeFromCart")
+		return actions;
+	const readsFirst = state[SCOPE_ALL] === true || !namedItem(state);
 	const readers = actions.filter(
 		(action) => action.effects[LIST_READ] === true,
 	);
-	const removers = actions.filter((action) => action.scopedPreconditions);
+	const removers = actions.filter(
+		(action) =>
+			action.scopedPreconditions && (readsFirst || action.identifiesByKey),
+	);
 	if (readers.length === 0 || removers.length === 0) return actions;
 	const score = (reader: GoapAction) =>
 		Math.max(...removers.map((r) => sharedWords(reader.name, r.name)));
 	const best = Math.max(...readers.map(score));
 	return actions.map((action) => {
-		if (action.scopedPreconditions) {
+		if (removers.includes(action)) {
 			return {
 				...action,
 				preconditions: {
