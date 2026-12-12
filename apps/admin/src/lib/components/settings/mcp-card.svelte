@@ -8,7 +8,8 @@
 	import { useActionEnhance } from "#lib/components/use-action-enhance.js";
 	import { MCP_CLIENTS, MCP_TARGET, mcpCommands } from "#lib/mcp-connect.js";
 
-	/** Staff only (`/preferences`): a 30-day key for the panel's MCP server and the snippet for each client. Shown once, kept only in this component. */
+	/** `/preferences` (staff) and `/settings` (`customer`: own sites only): a 30-day key for the panel's MCP server and the snippet for each client. Shown once, kept only in this component. */
+	let { customer = false }: { customer?: boolean } = $props();
 	const content = useIntlayer("settings");
 	let issued = $state<{ key: string; expiresAt: number }>();
 	const generate = useActionEnhance({
@@ -30,7 +31,7 @@
 <Card.Root>
 	<Card.Header>
 		<Card.Title>{$content.mcp.title.value}</Card.Title>
-		<Card.Description>{$content.mcp.description.value}</Card.Description>
+		<Card.Description>{(customer ? $content.mcp.descriptionCustomer : $content.mcp.description).value}</Card.Description>
 	</Card.Header>
 	<Card.Content class="grid gap-4">
 		<form use:generate>

@@ -53,6 +53,8 @@ describe("levels on the routes", () => {
 			/^\/api\/monitoring\/tunnel$/,
 			// authenticated by its own bearer key, not a session: mcp-server.test.ts
 			/^\/api\/mcp-server$/,
+			// a customer's own read-only key (scoped to their channels): mcp-server-customer.test.ts
+			/^\/api\/mcp-server\/key$/,
 		];
 		const routes = t.app.routes.filter(
 			(route) =>

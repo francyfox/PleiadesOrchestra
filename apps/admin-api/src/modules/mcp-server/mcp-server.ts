@@ -4,6 +4,7 @@ import { Elysia, t } from "elysia";
 import { z } from "zod";
 import type { RouteDeps } from "../../app.types.ts";
 import { requireAdmin } from "../auth/auth.service.ts";
+import { ownerScope } from "../channels/channels.service.ts";
 import { fetchMcpSites } from "../mcp/mcp.service.ts";
 import type { OrchestratorClient } from "../orchestrator/orchestrator.ts";
 import { issueMcpKey, verifyMcpKey } from "./mcp-server.service.ts";
@@ -27,8 +28,14 @@ const read = async (run: () => Promise<unknown>) => {
 	}
 };
 
-/** The panel as read-only tools, over the same orchestrator client the panel's own routes use. */
-export function createAdminMcpServer(orchestrator: OrchestratorClient) {
+/**
+ * The panel as read-only tools, over the same orchestrator client the panel's own routes use.
+ * `ownerId` set = a customer: only the tools that take a scope, and every read carries it (a client value is never used).
+ */
+export function createAdminMcpServer(
+	orchestrator: OrchestratorClient,
+	ownerId?: string,
+) {
 	const server = new McpServer({ name: "pleiades-admin", version: "0.1.0" });
 	const readOnly = { readOnlyHint: true };
 	const tool = (
@@ -43,26 +50,23 @@ export function createAdminMcpServer(orchestrator: OrchestratorClient) {
 			((args: never) => read(() => run(args))) as never,
 		);
 
-	tool("admin_stats", "Overall counters of the orchestrator.", {}, () =>
-		orchestrator.stats(),
+	tool("admin_stats", "Overall counters.", {}, () =>
+		orchestrator.stats(ownerId),
 	);
-	tool("admin_channels", "Channels (sites), paged.", page, (args: never) =>
-		orchestrator.listChannels(args),
-	);
-	tool("admin_agents", "Model agents with a live health probe.", {}, () =>
-		orchestrator.listAgents(),
+	tool("admin_channels", "Channels (sites), paged.", page, (args: object) =>
+		orchestrator.listChannels({ ...args, ownerId }),
 	);
 	tool(
 		"admin_requests",
 		"User requests (Flow), paged; filter by status or intent.",
 		{ ...page, status: z.string().optional(), intent: z.string().optional() },
-		(args: never) => orchestrator.listRequests(args),
+		(args: object) => orchestrator.listRequests({ ...args, ownerId }),
 	);
 	tool(
 		"admin_request",
 		"One request with its steps, tool calls and model calls.",
 		{ id: z.string().min(1) },
-		({ id }: { id: string }) => orchestrator.getRequest(id),
+		({ id }: { id: string }) => orchestrator.getRequest(id, ownerId),
 	);
 	tool(
 		"admin_visitors",
@@ -71,7 +75,17 @@ export function createAdminMcpServer(orchestrator: OrchestratorClient) {
 			q: z.string().optional(),
 			limit: z.number().int().positive().max(200).optional(),
 		},
-		(args: never) => orchestrator.listVisitors(args),
+		(args: object) => orchestrator.listVisitors({ ...args, ownerId }),
+	);
+	tool(
+		"admin_visitor",
+		"One visitor with their messages.",
+		{ id: z.string().min(1) },
+		({ id }: { id: string }) => orchestrator.getVisitor(id, ownerId),
+	);
+	if (ownerId) return server;
+	tool("admin_agents", "Model agents with a live health probe.", {}, () =>
+		orchestrator.listAgents(),
 	);
 	tool(
 		"admin_performance",
@@ -90,7 +104,7 @@ export function createAdminMcpServer(orchestrator: OrchestratorClient) {
 
 /**
  * `POST /api/mcp-server` — streamable-HTTP MCP, stateless (a fresh server per call), `Authorization: Bearer plm_…`.
- * `POST /api/mcp-server/key` — a signed-in staff account gets a key (30 days).
+ * `POST /api/mcp-server/key` — a signed-in account (staff or customer) gets a key (30 days).
  * Without `mcpKeySecret` both are off (404).
  */
 export function mcpServerRoutes({
@@ -102,14 +116,14 @@ export function mcpServerRoutes({
 }: RouteDeps) {
 	return new Elysia({ name: "admin-api.mcp-server", tags: ["mcp"] })
 		.use(requireAdmin(auth))
-		.guard({ admin: true }, (app) =>
+		.guard({ account: true }, (app) =>
 			app.post(
 				"/mcp-server/key",
-				async ({ admin, status }) => {
+				async ({ account, status }) => {
 					if (!mcpKeySecret) return status(404, { error: "not_found" });
 					const issued = await issueMcpKey(
 						{ db, secret: mcpKeySecret, now },
-						admin.id,
+						account.id,
 					);
 					return issued ?? status(404, { error: "not_found" });
 				},
@@ -132,12 +146,12 @@ export function mcpServerRoutes({
 				const key = /^Bearer (\S+)$/.exec(
 					request.headers.get("authorization") ?? "",
 				)?.[1];
-				const admin =
+				const account =
 					mcpKeySecret && key
 						? await verifyMcpKey({ db, secret: mcpKeySecret, now }, key)
 						: null;
-				if (!admin) return new Response("unauthorized", { status: 401 });
-				const server = createAdminMcpServer(orchestrator);
+				if (!account) return new Response("unauthorized", { status: 401 });
+				const server = createAdminMcpServer(orchestrator, ownerScope(account));
 				const transport = new WebStandardStreamableHTTPServerTransport({
 					sessionIdGenerator: undefined,
 					enableJsonResponse: true,
