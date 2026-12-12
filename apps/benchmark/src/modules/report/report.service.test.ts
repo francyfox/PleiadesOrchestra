@@ -11,7 +11,7 @@ test("default path: results/<bench>/<timestamp>.<ext>, file-name safe; --output 
 		join(root, "tools", "2026-10-26T10-15-00.json"),
 	);
 	expect(Bun.file(join(root, "tools")).size).toBeDefined();
-	expect(resultPath("tools", "json", "x/y.json", { now, root })).toBe(
-		"x/y.json",
-	);
+	// Inside the temp dir: resultPath creates the output's folder, a relative one would land in the cwd.
+	const output = join(root, "x", "y.json");
+	expect(resultPath("tools", "json", output, { now, root })).toBe(output);
 });
