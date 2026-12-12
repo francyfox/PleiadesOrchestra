@@ -20,6 +20,7 @@ const detail = {
 	changes: null,
 	plan: null,
 	error: null,
+	droppedSensors: null,
 	calls: [],
 };
 const node = (

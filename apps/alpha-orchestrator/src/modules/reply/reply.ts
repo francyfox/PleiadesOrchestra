@@ -5,6 +5,7 @@ import {
 	pruneUnproducibleFacts,
 	UntranslatableError,
 } from "@repo/core";
+import { inConversation } from "@repo/elysia-kit";
 import { REPLY_GOAL } from "../goap/goap.service.ts";
 import { hashTools } from "../mcp/mcp.service.ts";
 import { joinRequest, startPlanRun } from "../plan-runs/plan-runs.service.ts";
@@ -222,35 +223,36 @@ export class ReplyService implements WidgetReply {
 			prompt,
 		});
 		deps.runs.bind(threadId, planRunId);
-		return streamPlanRun(deps, {
-			run: { planRunId, threadId },
-			signal,
-			lang,
-			prepare: async () => {
-				// The widget does not wait for the catalog's classification.
-				await this.pending.get(threadId);
-				return prepare(planRunId);
-			},
-			// The next task of a queue: its own run of the same request.
-			next: async (finished) => {
-				const nextId = crypto.randomUUID();
-				const task = readQueue(finished.prepared.state)[0];
-				startPlanRun(deps.db, {
-					id: nextId,
-					visitorId: visitor.id,
-					threadId,
-					goal: REPLY_GOAL,
-					createdAt: deps.now(),
-					prompt: task?.text,
-				});
-				joinRequest(deps.db, nextId, finished.run.planRunId);
-				deps.runs.bind(threadId, nextId);
-				return {
-					run: { planRunId: nextId, threadId },
-					prepare: () =>
-						prepareNextTask(deps, visitor, threadId, nextId, finished),
-				};
-			},
-		});
+		return inConversation(threadId, () =>
+			streamPlanRun(deps, {
+				run: { planRunId, threadId },
+				signal,
+				lang,
+				prepare: async () => {
+					await this.pending.get(threadId);
+					return prepare(planRunId);
+				},
+				// The next task of a queue: its own run of the same request.
+				next: async (finished) => {
+					const nextId = crypto.randomUUID();
+					const task = readQueue(finished.prepared.state)[0];
+					startPlanRun(deps.db, {
+						id: nextId,
+						visitorId: visitor.id,
+						threadId,
+						goal: REPLY_GOAL,
+						createdAt: deps.now(),
+						prompt: task?.text,
+					});
+					joinRequest(deps.db, nextId, finished.run.planRunId);
+					deps.runs.bind(threadId, nextId);
+					return {
+						run: { planRunId: nextId, threadId },
+						prepare: () =>
+							prepareNextTask(deps, visitor, threadId, nextId, finished),
+					};
+				},
+			}),
+		);
 	}
 }

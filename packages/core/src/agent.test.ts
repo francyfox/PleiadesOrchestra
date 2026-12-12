@@ -128,7 +128,7 @@ afterEach(() => stop?.());
 
 function setup(
 	options: Parameters<typeof fakeLlm>[0] = {},
-	agentConfig: { maxHistoryMessages?: number; temperature?: number } = {},
+	agentConfig: Partial<Parameters<typeof createAgent>[0]> = {},
 ) {
 	const llm = fakeLlm(options);
 	stop = () => llm.server.stop(true);
@@ -173,6 +173,22 @@ describe("createAgent", () => {
 		for (const request of llm.requests) {
 			expect(request.body.temperature).toBe(0.3);
 		}
+	});
+
+	// OpenRouter's routing (https://openrouter.ai/docs/guides/routing/provider-selection): the
+	// failover itself happens on their side; ours is only to get these fields to the wire intact.
+	test("OpenRouter routing from extra_body reaches the wire: nested provider object (snake_case) and the models fallback array", async () => {
+		const routing = {
+			provider: {
+				sort: "throughput",
+				allow_fallbacks: true,
+				require_parameters: true,
+			},
+			models: ["deepseek/deepseek-v3.2", "google/gemini-2.5-flash"],
+		};
+		const { llm, agent } = setup({}, { providerOptions: routing });
+		await collect(agent.handleMessageStream(message()));
+		expect(llm.requests[0]?.body).toMatchObject(routing);
 	});
 
 	test("without a temperature nothing is sent: the server default applies", async () => {

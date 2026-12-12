@@ -26,6 +26,7 @@ export function createObservability(
 			environment: env.SENTRY_ENVIRONMENT ?? env.NODE_ENV,
 			release: env.SENTRY_RELEASE,
 			tracesSampleRate: env.SENTRY_TRACES_SAMPLE_RATE,
+			aiContent: env.SENTRY_AI_CONTENT,
 		}),
 	};
 }

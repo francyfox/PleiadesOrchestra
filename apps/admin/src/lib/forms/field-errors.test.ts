@@ -106,8 +106,41 @@ describe("agent pick", () => {
 		const result = parseForm(AgentPick, form({ model: "p\tqwen/q:1b" }), pick);
 		expect(result).toEqual({
 			ok: true,
-			body: { provider: "p", model: "qwen/q:1b" },
+			// No override for `fallbacks` here: an array field reads as [] (the real action always sets it).
+			body: { provider: "p", model: "qwen/q:1b", fallbacks: [] },
 		});
+	});
+
+	test("fallback selects become the ordered list; an empty one is skipped, more than five is refused", () => {
+		const fallbacks = (f: FormData) =>
+			f
+				.getAll("fallback")
+				.map(String)
+				.filter(Boolean)
+				.map((v) => ({ provider: v.split("\t")[0], model: v.split("\t")[1] }));
+		const overrides = { ...pick, fallbacks };
+		expect(
+			parseForm(
+				AgentPick,
+				form({ model: "p\tfree:1", fallback: ["q\tpaid/2", "", "p\tother"] }),
+				overrides,
+			),
+		).toEqual({
+			ok: true,
+			body: {
+				provider: "p",
+				model: "free:1",
+				fallbacks: [
+					{ provider: "q", model: "paid/2" },
+					{ provider: "p", model: "other" },
+				],
+			},
+		});
+		const six = Array.from({ length: 6 }, (_, i) => `p\tm${i}`);
+		expect(
+			validateForm(AgentPick, form({ model: "p\tm", fallback: six }), overrides)
+				?.fallbacks,
+		).toMatchObject({ code: "too_long", limit: 5 });
 	});
 
 	test("an empty select is required", () => {

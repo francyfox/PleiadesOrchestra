@@ -16,5 +16,5 @@ export { logRequest, REQUEST_ID_HEADER, requestLog } from "./request-log.ts";
 export type { RetryOptions } from "./retry.ts";
 export { retryFetch } from "./retry.ts";
 export type { Monitoring, MonitoringOptions, SentryClient } from "./sentry.ts";
-export { createMonitoring } from "./sentry.ts";
+export { createMonitoring, inConversation } from "./sentry.ts";
 export { handleProcessLifecycle, serve } from "./serve.ts";

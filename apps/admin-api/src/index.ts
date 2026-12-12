@@ -70,6 +70,7 @@ const app = createApp({
 	orchestrator,
 	mailer,
 	polar,
+	mcpKeySecret: config.BETTER_AUTH_SECRET,
 	trustedOrigins: config.ADMIN_TRUSTED_ORIGINS,
 	sentryTunnel: config.SENTRY_TUNNEL_DSN
 		? { dsn: config.SENTRY_TUNNEL_DSN }

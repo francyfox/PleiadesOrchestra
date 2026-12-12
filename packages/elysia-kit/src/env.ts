@@ -14,6 +14,8 @@ export const observabilityEnv = {
 	SENTRY_RELEASE: z.string().min(1).optional(),
 	/** Share of requests traced as spans; each span counts against the Sentry quota. */
 	SENTRY_TRACES_SAMPLE_RATE: z.coerce.number().min(0).max(1).default(0.1),
+	/** Prompts and replies in AI spans: visitor text leaves the server, so opt-in. */
+	SENTRY_AI_CONTENT: z.stringbool().default(false),
 };
 
 export type ObservabilityEnv = {
@@ -22,5 +24,6 @@ export type ObservabilityEnv = {
 	SENTRY_ENVIRONMENT?: string;
 	SENTRY_RELEASE?: string;
 	SENTRY_TRACES_SAMPLE_RATE?: number;
+	SENTRY_AI_CONTENT?: boolean;
 	NODE_ENV?: string;
 };

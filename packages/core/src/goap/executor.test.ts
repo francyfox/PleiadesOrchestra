@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { runPlan } from "#core/goap/executor";
+import { runPlan, SENSOR_FACTS } from "#core/goap/executor";
 import type {
 	ActionResult,
 	GoapAction,
@@ -962,5 +962,99 @@ describe("runPlan waves", () => {
 		expect(started.sort()).toEqual(["choose", "search_products"]);
 		gate.resolve();
 		expect((await run).succeeded).toBe(true);
+	});
+});
+
+describe("sensor facts", () => {
+	test("an action's real answer cannot overwrite what the run was given: the write is dropped, the rest kept", async () => {
+		const reply = action("reply", 1, {}, { replied: true }, async () => ({
+			replied: true,
+			userMessage: "rewritten",
+			"page:lang": "xx",
+		}));
+		const events: PlanTraceEvent[] = [];
+		const result = await runPlan({
+			state: { userMessage: "buy milk", "page:lang": "ru" },
+			goal: { replied: true },
+			actions: [reply],
+			ctx: {},
+			tracer: (e) => events.push(e),
+		});
+		expect(result.succeeded).toBe(true);
+		expect(
+			events.filter((e) => e.type === "sensor_write_dropped"),
+		).toMatchObject([
+			{ attempt: 0, action: "reply", keys: ["userMessage", "page:lang"] },
+		]);
+		expect(result.finalState).toMatchObject({
+			replied: true,
+			userMessage: "buy milk",
+			"page:lang": "ru",
+		});
+	});
+
+	test("a waiting action's facts are filtered the same way", async () => {
+		const wait = action("wait", 1, {}, { done: true }, async () => ({
+			waiting: { kind: "browser" } as never,
+			facts: { cursor: 1, today: "1999-01-01" },
+		}));
+		const events: PlanTraceEvent[] = [];
+		const result = await runPlan({
+			state: { today: "2026-12-07" },
+			goal: { done: true },
+			actions: [wait],
+			ctx: {},
+			tracer: (e) => events.push(e),
+		});
+		expect(result.finalState).toMatchObject({ cursor: 1, today: "2026-12-07" });
+		expect(events.some((e) => e.type === "sensor_write_dropped")).toBe(true);
+	});
+
+	test("statedAttributes is a sensor: the visitor's stated sizes and diets are input, not output", async () => {
+		const pick = action("pick", 1, {}, { picked: true }, async () => ({
+			picked: true,
+			statedAttributes: "[]",
+		}));
+		const result = await runPlan({
+			state: { statedAttributes: '[{"name":"size","value":"M"}]' },
+			goal: { picked: true },
+			actions: [pick],
+			ctx: {},
+		});
+		expect(result.finalState.statedAttributes).toBe(
+			'[{"name":"size","value":"M"}]',
+		);
+	});
+
+	test("an action that DECLARES a sensor fact as its effect is a programming error, refused before anything runs", async () => {
+		let ran = false;
+		const bad = action("bad", 1, {}, { userMessageEn: "x" }, async () => {
+			ran = true;
+			return {};
+		});
+		await expect(
+			runPlan({
+				state: {},
+				goal: { userMessageEn: "x" },
+				actions: [bad],
+				ctx: {},
+			}),
+		).rejects.toThrow(/bad.*userMessageEn/);
+		expect(ran).toBe(false);
+	});
+
+	test("the app adds its own sensors through sensorFacts", async () => {
+		const reply = action("reply", 1, {}, { replied: true }, async () => ({
+			replied: true,
+			"persona:lang": "en",
+		}));
+		const result = await runPlan({
+			state: { "persona:lang": "ru" },
+			goal: { replied: true },
+			actions: [reply],
+			ctx: {},
+			sensorFacts: [...SENSOR_FACTS, "persona:lang"],
+		});
+		expect(result.finalState["persona:lang"]).toBe("ru");
 	});
 });

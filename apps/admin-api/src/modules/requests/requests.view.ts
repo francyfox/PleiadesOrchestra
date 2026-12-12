@@ -36,6 +36,7 @@ const emptyDetail = (): NodeDetail => ({
 	changes: null,
 	plan: null,
 	error: null,
+	droppedSensors: null,
 	understood: null,
 	calls: [],
 });
@@ -374,6 +375,18 @@ export function buildRequestView(upstream: Upstream): RequestView {
 						const text = resumeState[`webmcp:${tool}:text`];
 						if (typeof text === "string") step.node.detail.text = text;
 					}
+					break;
+				}
+				case "sensor_write_dropped": {
+					const step = steps.get(keyOf(action));
+					if (!step) break;
+					const keys = Array.isArray(payload.keys)
+						? payload.keys.map(String)
+						: [];
+					step.node.detail.droppedSensors = [
+						...(step.node.detail.droppedSensors ?? []),
+						...keys,
+					];
 					break;
 				}
 				case "action_failed": {

@@ -1,6 +1,8 @@
 <script lang="ts">
 	import ActivityIcon from "@lucide/svelte/icons/activity";
+	import PlusIcon from "@lucide/svelte/icons/plus";
 	import SaveIcon from "@lucide/svelte/icons/save";
+	import XIcon from "@lucide/svelte/icons/x";
 	import { createQuery } from "@tanstack/svelte-query";
 	import { AgentPick } from "admin-api/forms";
 	import { get } from "svelte/store";
@@ -58,9 +60,34 @@
 		if (!open) result = null;
 	});
 
+	/** The fallback selects, "<provider>\t<model id>" each; seeded once per opening so a refetch does not wipe an edit. */
+	const MAX_FALLBACKS = 5;
+	let fallbacks = $state<string[]>([]);
+	let seeded = false;
+	$effect(() => {
+		if (!open) seeded = false;
+		else if (query.data && !seeded) {
+			seeded = true;
+			fallbacks = query.data.fallbacks.map((f) => `${f.provider}\t${f.model}`);
+		}
+	});
+
 	const selectClass =
 		"h-9 w-full min-w-0 rounded-md border border-input bg-background px-2 text-sm shadow-xs outline-none focus-visible:ring-2 focus-visible:ring-ring";
 </script>
+
+	{#snippet options()}
+		{#each providers.data?.items ?? [] as p (p.id)}
+			{@const models = p.models.filter((m) => m.types.includes(agent.role === "decision" ? "decision" : "language"))}
+			{#if models.length}
+				<optgroup label={p.name}>
+					{#each models as m (m.id)}
+						<option value={`${p.id}\t${m.id}`}>{m.name}</option>
+					{/each}
+				</optgroup>
+			{/if}
+		{/each}
+	{/snippet}
 
 <Dialog.Root bind:open>
 	<Dialog.Content class="max-h-[90vh] w-full max-w-[min(36rem,calc(100vw-2rem))] overflow-y-auto">
@@ -78,19 +105,27 @@
 					{#if !view.provider}
 						<option value="" disabled>{view.model} ({$content.settings.envServer.value})</option>
 					{/if}
-					{#each providers.data.items as p (p.id)}
-						{@const models = p.models.filter((m) => m.types.includes(agent.role === "decision" ? "decision" : "language"))}
-						{#if models.length}
-							<optgroup label={p.name}>
-								{#each models as m (m.id)}
-									<option value={`${p.id}\t${m.id}`}>{m.name}</option>
-								{/each}
-							</optgroup>
-						{/if}
-					{/each}
+					{@render options()}
 				</select>
 				{#if $errors?.model ?? $errors?.provider}<FieldError>{$errorText($errors?.model ?? $errors?.provider)}</FieldError>{/if}
 				<p class="font-mono text-xs text-muted-foreground">{view.baseUrl}</p>
+				{#if agent.role !== "decision"}
+					<Label>{$content.settings.fallbacks.value}</Label>
+					<p class="text-xs text-muted-foreground">{$content.settings.fallbacksHint.value}</p>
+					{#each fallbacks as _, i (i)}
+						<div class="flex items-center gap-2">
+							<select name="fallback" aria-label={$content.settings.fallbackOrder({ n: i + 1 }).value} bind:value={fallbacks[i]} class={selectClass}>
+								<option value="" disabled>{$content.settings.fallbackOrder({ n: i + 1 }).value}</option>
+								{@render options()}
+							</select>
+							<Button variant="ghost" size="icon" type="button" aria-label={$content.settings.removeFallback.value} onclick={() => fallbacks.splice(i, 1)}><XIcon /></Button>
+						</div>
+					{/each}
+					{#if $errors?.fallbacks}<FieldError>{$errorText($errors.fallbacks)}</FieldError>{/if}
+					{#if fallbacks.length < MAX_FALLBACKS}
+						<Button variant="outline" size="sm" type="button" class="justify-self-start" onclick={() => fallbacks.push("")}><PlusIcon data-icon="inline-start" />{$content.settings.addFallback.value}</Button>
+					{/if}
+				{/if}
 			</form>
 			<div class="flex flex-wrap items-center gap-2 border-t pt-3">
 				<form use:test>

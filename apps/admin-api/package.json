@@ -21,6 +21,7 @@
 	},
 	"dependencies": {
 		"@date-fns/tz": "catalog:",
+		"@modelcontextprotocol/sdk": "^1.29.0",
 		"@repo/elysia-kit": "workspace:*",
 		"@repo/intent-presets": "workspace:*",
 		"@repo/mail-templates": "workspace:*",

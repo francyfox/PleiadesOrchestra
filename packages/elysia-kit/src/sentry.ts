@@ -19,6 +19,8 @@ export interface MonitoringOptions {
 	release?: string;
 	/** Share of requests traced as spans (0..1). */
 	tracesSampleRate?: number;
+	/** Send prompts and replies with the AI spans (visitor text). */
+	aiContent?: boolean;
 	client?: SentryClient;
 }
 
@@ -31,6 +33,14 @@ export interface Monitoring {
 	instrument<T extends AnyElysia>(app: T): T;
 	/** Elysia plugin: reports this service's own failures (5xx), not rejected requests. */
 	plugin: Elysia;
+}
+
+/** Everything `run` starts is one conversation in Sentry (AI > Conversations); just runs it without a DSN. */
+export function inConversation<T>(id: string, run: () => T): T {
+	return Sentry.withIsolationScope((scope) => {
+		scope.setConversationId(id);
+		return run();
+	});
 }
 
 /**
@@ -48,6 +58,13 @@ export function createMonitoring(options: MonitoringOptions): Monitoring {
 			environment: options.environment,
 			release: options.release,
 			serverName: options.service,
+			// The SDK traces AI SDK calls by itself and would send their text unless told not to.
+			dataCollection: {
+				genAI: {
+					inputs: options.aiContent ?? false,
+					outputs: options.aiContent ?? false,
+				},
+			},
 			// Health probes hit every few seconds; tracing them would eat the quota.
 			tracesSampler: ({ attributes, inheritOrSampleWith }) =>
 				attributes?.["url.path"] === "/health"

@@ -1,11 +1,18 @@
 import {
 	type Agent,
 	createAgent,
+	createBreaker,
 	createConcurrencyLimiter,
 	withConcurrencyLimit,
+	withFallback,
 } from "@repo/core";
 import { agentSettings } from "../agent-settings/agent-settings.instance.ts";
-import { providerOptionsOf } from "../agent-settings/agent-settings.service.ts";
+import {
+	FALLBACK_COOLDOWN_MS,
+	memberKey,
+	providerOptionsOf,
+} from "../agent-settings/agent-settings.service.ts";
+import type { EffectiveSettings } from "../agent-settings/agent-settings.types.ts";
 import { config } from "../config/config.service.ts";
 import { historyStore } from "../history/history.instance.ts";
 import { DEFAULT_REPLY_PROMPT } from "../persona/persona.service.ts";
@@ -26,8 +33,7 @@ export const AGENT_MAX_HISTORY_MESSAGES = 0;
 // No custom telemetry reporters here — falls back to `@repo/core`'s default
 // (stdout JSON lines). Sentry is the planned replacement for anything more
 // than that; VictoriaMetrics push support was removed, not just unwired.
-const modelConfig = () => {
-	const s = agentSettings.effective("beta-text");
+const modelConfig = (s: EffectiveSettings) => {
 	return {
 		baseURL: s.baseUrl,
 		apiKey: s.apiKey,
@@ -42,17 +48,29 @@ const modelConfig = () => {
 // the model server at once; LLM_MAX_CONCURRENCY should match its parallel
 // slots. Replies and request extraction share the limit: it is the same server.
 const llmLimiter = createConcurrencyLimiter(config.LLM_MAX_CONCURRENCY);
-const currentAgent = agentSettings.track(() =>
+// Outlives a rebuild: a model that failed keeps its cooldown after an unrelated save.
+const breaker = createBreaker({ cooldownMs: FALLBACK_COOLDOWN_MS });
+/** The picked model and its fallbacks; each member records its own model in the ledger. */
+const chained = (build: (s: EffectiveSettings) => Agent) =>
 	withConcurrencyLimit(
+		withFallback(
+			agentSettings
+				.chain("beta-text")
+				.map((s) => ({ key: memberKey(s), agent: build(s) })),
+			breaker,
+		),
+		llmLimiter,
+	);
+const currentAgent = agentSettings.track(() =>
+	chained((s) =>
 		createAgent({
-			...modelConfig(),
+			...modelConfig(s),
 			// Replies are written in the channel's persona; this is the standard one.
 			systemPrompt: DEFAULT_REPLY_PROMPT,
 			maxHistoryMessages: AGENT_MAX_HISTORY_MESSAGES,
 			historyStore,
 			usageRecorder,
 		}),
-		llmLimiter,
 	),
 );
 export const agent: Agent = {
@@ -67,15 +85,14 @@ export const agent: Agent = {
  * stored as chat history.
  */
 const currentProductRequestAgent = agentSettings.track(() =>
-	withConcurrencyLimit(
+	chained((s) =>
 		createAgent({
-			...modelConfig(),
+			...modelConfig(s),
 			systemPrompt: productRequestPrompt(),
 			maxHistoryMessages: 0,
 			maxOutputTokens: 48,
 			usageRecorder,
 		}),
-		llmLimiter,
 	),
 );
 export const productRequestAgent: Agent = {

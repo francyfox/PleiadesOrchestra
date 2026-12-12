@@ -59,6 +59,51 @@ const settingsContent = {
 				kk: "Polar бас тартты: токен scope-ын тексеріңіз (subscriptions:read, orders:read)",
 			}),
 		},
+		mcp: {
+			title: t({
+				ru: "Подключение по MCP",
+				en: "MCP connection",
+				kk: "MCP арқылы қосылу",
+			}),
+			description: t({
+				ru: "Ключ на 30 дней даёт ИИ-клиенту доступ к админке только на чтение. Смена вашего токена отзывает все ключи.",
+				en: "A 30-day key gives an AI client read-only access to the panel. Rotating your token revokes every key.",
+				kk: "30 күндік кілт ЖИ-клиентке панельге тек оқу рұқсатын береді. Токенді ауыстыру барлық кілттерді жояды.",
+			}),
+			generate: t({
+				ru: "Создать ключ",
+				en: "Generate key",
+				kk: "Кілт жасау",
+			}),
+			regenerate: t({
+				ru: "Создать новый ключ",
+				en: "Generate a new key",
+				kk: "Жаңа кілт жасау",
+			}),
+			once: t({
+				ru: insert(
+					"Ключ виден только сейчас, действует до {{date}}. Он уже вставлен в команды.",
+				),
+				en: insert(
+					"The key is shown only now and is valid until {{date}}. It is already in the commands.",
+				),
+				kk: insert(
+					"Кілт тек қазір көрсетіледі, {{date}} дейін жарамды. Ол командаларда бар.",
+				),
+			}),
+			off: t({
+				ru: "MCP-сервер выключен",
+				en: "The MCP server is off",
+				kk: "MCP сервері өшірулі",
+			}),
+			clients: {
+				claude: t({ ru: "Claude", en: "Claude", kk: "Claude" }),
+				cursor: t({ ru: "Cursor", en: "Cursor", kk: "Cursor" }),
+				codex: t({ ru: "Codex", en: "Codex", kk: "Codex" }),
+				kimi: t({ ru: "Kimi", en: "Kimi", kk: "Kimi" }),
+				openai: t({ ru: "OpenAI", en: "OpenAI", kk: "OpenAI" }),
+			},
+		},
 		financeRates: {
 			title: t({
 				ru: "Ставки финансов",

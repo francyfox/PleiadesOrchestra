@@ -3,7 +3,7 @@ export { pruneUnproducibleFacts } from "#core/goap/catalog";
 export type { DecisionActionConfig } from "#core/goap/decision-action";
 export { createDecisionAction } from "#core/goap/decision-action";
 export type { RunPlanOptions, RunPlanResult } from "#core/goap/executor";
-export { runPlan } from "#core/goap/executor";
+export { runPlan, SENSOR_FACTS } from "#core/goap/executor";
 export type {
 	IntentExample,
 	IntentHit,

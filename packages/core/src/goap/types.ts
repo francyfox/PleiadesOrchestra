@@ -156,6 +156,14 @@ export type PlanTraceEvent =
 			error: string;
 			at: number;
 	  }
+	/** An action wrote facts the run was given (`RunPlanOptions.sensorFacts`); `keys` were dropped, the rest of its answer kept. */
+	| {
+			type: "sensor_write_dropped";
+			attempt: number;
+			action: string;
+			keys: string[];
+			at: number;
+	  }
 	/** `attempt` is the attempt that just ended short of the goal; the next `planned` carries `attempt + 1`. */
 	| { type: "replan"; attempt: number; state: WorldState; at: number }
 	/** `RunPlanOptions.signal` fired — before planning, or between two actions of the current plan. */

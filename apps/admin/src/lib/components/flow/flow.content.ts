@@ -239,6 +239,11 @@ const flowContent = {
 				kk: "Таңдалмаған",
 			}),
 			error: t({ ru: "Ошибка", en: "Error", kk: "Қате" }),
+			droppedSensors: t({
+				ru: "Отброшенная запись входных фактов",
+				en: "Dropped writes to input facts",
+				kk: "Кіріс фактілерге жазу алынып тасталды",
+			}),
 			calls: t({
 				ru: "Вызовы моделей",
 				en: "Model calls",

@@ -23,6 +23,8 @@ export interface AdminApiDeps {
 	mailer: Mailer;
 	/** Polar REST client; unset = checkout and portal answer 503 `billing_unavailable`, deleting an account cancels nothing. */
 	polar?: PolarClient;
+	/** Signs MCP keys (`POST /api/mcp-server/key`); unset = the admin MCP server is off. */
+	mcpKeySecret?: string;
 	/** Origins the panel is served from; other origins can't make state-changing requests. */
 	trustedOrigins: string[];
 	/** Origin the panel is opened at; links in mails and redirects use it (default: the first trusted origin). */
