@@ -432,6 +432,19 @@ export async function prepareNewMessage(
 		typeof state.userMessageEn === "string" ? state.userMessageEn : undefined;
 	const original = String(state.userMessage ?? "");
 	const taxonomy = deps.taxonomy?.(visitor.channelId) ?? SHOP_TAXONOMY;
+	// «Hello»: no task, so no intent to classify and no tools to go through.
+	// Words that say what to do (checkout, removal, buying) still decide on their own.
+	if (
+		understood?.tasks.length === 0 &&
+		(intentByCues(taxonomy, original, messageEn) ?? "chat") === "chat"
+	) {
+		reportIntent(
+			deps,
+			{ intent: "chat", source: "model" },
+			{ threadId, userId: visitor.id, planRunId, latencyMs: 0 },
+		);
+		return planIntent(state, actions, "chat", taxonomy, REPLY_GOAL);
+	}
 	// Several tasks in one message run one after another. shortcut: a channel
 	// that picks the site's own tools (no intent sets) is decomposed only when its switch
 	// forces it (the tasks then take the shop preset's intents); a tool-level queue is not built yet.

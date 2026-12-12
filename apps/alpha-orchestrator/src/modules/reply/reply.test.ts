@@ -194,6 +194,51 @@ const sayEnglish = (en: string) => ({
 	fillArguments: async () => ({ en, tasks: [] }),
 });
 
+describe("alpha-understand found nothing to do", () => {
+	async function prepare(message: string, english: string) {
+		let decisions = 0;
+		const deps = {
+			worldStateStore: new InMemoryWorldStateStore(),
+			webmcpCatalog: new Map([["t1", [action("set_pizza_size")]]]),
+			actions: [],
+			intentSets: () => [],
+			understandAgent: {
+				fillArguments: async () => ({ en: english, tasks: [] }),
+			},
+			decisionAgent: {
+				async decide() {
+					decisions += 1;
+					return {};
+				},
+			},
+			intentMemory: { classify: () => undefined },
+			now: () => 0,
+		} as unknown as ReplyDeps;
+		const visitor = { id: "u", channelId: "c" } as VisitorRow;
+		const prepared = await prepareNewMessage(
+			deps,
+			visitor,
+			"t1",
+			"run-1",
+			message,
+			{},
+		);
+		return { prepared, decisions };
+	}
+
+	test("small talk is answered without asking any tool", async () => {
+		const { prepared, decisions } = await prepare("привет", "hello");
+		expect(decisions).toBe(0);
+		expect(Object.keys(prepared.goal)).toEqual(["replied"]);
+		expect(prepared.state.messageIntent).toBe("chat");
+	});
+
+	test("checkout words are still read", async () => {
+		const { prepared } = await prepare("оформи заказ", "check out");
+		expect(prepared.state.messageIntent).toBe("checkout");
+	});
+});
+
 describe("alpha-understand reads the assistant message the visitor answers", () => {
 	async function understandRequest(
 		history: { role: "user" | "assistant"; content: string }[],

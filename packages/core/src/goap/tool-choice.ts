@@ -228,13 +228,18 @@ export async function chooseTool(
 	}).map((round) => round.filter((key) => key in toolCriteria));
 	const winners: { tool: string; probability?: number }[] = [];
 	let chat: number | undefined;
-	for (const [index, group] of groups.entries()) {
-		// A single group is also the last round.
-		const { choice, rounds } = await ask(
-			group,
-			`group ${index + 1} of ${groups.length}`,
-			config.explain || groups.length === 1 ? toolExplained : toolCriteria,
-		);
+	// The groups don't depend on each other: asked at once, their answers read in order.
+	const answers = await Promise.all(
+		groups.map((group, index) =>
+			ask(
+				group,
+				`group ${index + 1} of ${groups.length}`,
+				// A single group is also the last round.
+				config.explain || groups.length === 1 ? toolExplained : toolCriteria,
+			),
+		),
+	);
+	for (const { choice, rounds } of answers) {
 		const probability = rounds[rounds.length - 1]?.probability;
 		if (choice === CHAT) chat = Math.max(chat ?? 0, probability ?? 1);
 		else if (choice && choice in toolCriteria) {
