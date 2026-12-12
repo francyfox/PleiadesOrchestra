@@ -211,6 +211,11 @@ export const financeActions = {
 	syncPolar: () => submitted(api().subscriptions.sync.post()),
 };
 
+/** Staff: a 30-day key for the panel's MCP server (`{ key, expiresAt }`, shown once). */
+export const mcpActions = {
+	issueKey: () => submitted(api()["mcp-server"].key.post()),
+};
+
 /** Staff: the prompt-injection filter's switch and rules. */
 export const guardrailActions = {
 	save: (form: FormData) =>

@@ -132,6 +132,7 @@ export function useHarness() {
 					return respond(req);
 				}) as typeof fetch,
 			}),
+			mcpKeySecret: "test-secret-test-secret-test-secret",
 			trustedOrigins: [ORIGIN],
 			systemSnapshot: async () => SNAPSHOT,
 		};
@@ -150,9 +151,10 @@ export function call(
 		body?: unknown;
 		cookie?: string;
 		origin?: string | null;
+		headers?: Record<string, string>;
 	} = {},
 ): Promise<TestResponse> {
-	const headers: Record<string, string> = {};
+	const headers: Record<string, string> = { ...init.headers };
 	if (init.body !== undefined) headers["content-type"] = "application/json";
 	if (init.cookie) headers.cookie = init.cookie;
 	if (init.origin !== null) headers.origin = init.origin ?? ORIGIN;

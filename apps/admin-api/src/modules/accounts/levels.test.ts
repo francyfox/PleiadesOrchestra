@@ -51,6 +51,8 @@ describe("levels on the routes", () => {
 			/^\/api\/system\/stream$/,
 			// public on purpose (sign-in pages report too); its DSN check is tested in sentry-tunnel.test.ts
 			/^\/api\/monitoring\/tunnel$/,
+			// authenticated by its own bearer key, not a session: mcp-server.test.ts
+			/^\/api\/mcp-server$/,
 		];
 		const routes = t.app.routes.filter(
 			(route) =>

@@ -18,6 +18,7 @@ import { createLiveHub } from "./modules/live-hub/live-hub.ts";
 import { createLiveTopics } from "./modules/live-topics/live-topics.ts";
 import { createLoginThrottle } from "./modules/login-throttle/login-throttle.service.ts";
 import { mcpRoutes } from "./modules/mcp/mcp.ts";
+import { mcpServerRoutes } from "./modules/mcp-server/mcp-server.ts";
 import { foreignOriginRejection } from "./modules/origin-guard/origin-guard.service.ts";
 import { performanceRoutes } from "./modules/performance/performance.ts";
 import { requestsRoutes } from "./modules/requests/requests.ts";
@@ -89,6 +90,7 @@ export function createApp(input: AdminApiDeps) {
 				.use(performanceRoutes(deps))
 				.use(requestsRoutes(deps))
 				.use(mcpRoutes(deps))
+				.use(mcpServerRoutes(deps))
 				.use(visitorsRoutes(deps))
 				.use(agentsRoutes(deps))
 				.use(financeRoutes(deps))
