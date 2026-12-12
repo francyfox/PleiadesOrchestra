@@ -159,6 +159,43 @@ describe("chooseTool", () => {
 			expect(decisionAgent.asked).toHaveLength(0);
 		});
 
+		test("a tool the message names stays on offer next to the intent's tool", async () => {
+			const decisionAgent = agent(() => "add_to_favorites");
+			const verdict = await chooseTool(
+				{
+					decisionAgent,
+					tools: [
+						...tools,
+						adds("add_to_cart"),
+						{
+							name: "add_to_favorites",
+							description: "Save a product to the favorites.",
+							effects: { "toolResult:add_to_favorites": true },
+						},
+					],
+					intent: "addToCart",
+				},
+				"add the fins to my favorites",
+			);
+			expect(verdict).toMatchObject({ tool: "add_to_favorites" });
+			expect(decisionAgent.asked.flat()).toContain("add_to_cart");
+		});
+
+		test("a noun the intent's own tool has pulls nothing in: one tool, no model", async () => {
+			const decisionAgent = agent(() => "get_cart");
+			expect(
+				await chooseTool(
+					{
+						decisionAgent,
+						tools: [...tools, adds("add_to_cart")],
+						intent: "addToCart",
+					},
+					"add milk to the cart",
+				),
+			).toEqual({ kind: "tool", tool: "add_to_cart", via: "words" });
+			expect(decisionAgent.asked).toHaveLength(0);
+		});
+
 		test("an intent no tool has keeps every tool on offer", async () => {
 			const decisionAgent = agent(() => "get_cart");
 			await chooseTool(

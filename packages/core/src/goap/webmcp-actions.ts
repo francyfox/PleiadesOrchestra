@@ -24,9 +24,11 @@ import {
 	LISTED_ITEMS,
 	looksEmpty,
 	NAME_END,
+	namedItem,
 	OUT_OF_STOCK,
 	outOfStockNamed,
 	parseListedItems,
+	pickListed,
 	REMOVED_ITEMS,
 	removalArguments,
 	removesAtZero,
@@ -427,6 +429,13 @@ function enumParameters(tool: WebMcpToolDescriptor): EnumParameter[] {
 	return result;
 }
 
+/** A remover whose required parameter is an id/key (not a name): only the list answer knows it. */
+function needsKey(tool: WebMcpToolDescriptor): boolean {
+	return (tool.inputSchema?.required ?? []).some((name) =>
+		/(^|_|-)(key|id|ref)$|[a-z](Key|Id|Ref)$/.test(name),
+	);
+}
+
 /** A remover that has to be told WHAT to remove (it has required parameters). */
 function needsItem(tool: WebMcpToolDescriptor): boolean {
 	const schema = tool.inputSchema;
@@ -692,7 +701,10 @@ export async function createWebMcpActions(
 				// the list is read first (`bindListScope`). A tool that needs no
 				// item (clear_cart) has no such wait.
 				...(intent === "removeFromCart" && needsItem(tool)
-					? { scopedPreconditions: { [LIST_READ]: true } }
+					? {
+							scopedPreconditions: { [LIST_READ]: true },
+							identifiesByKey: needsKey(tool),
+						}
 					: {}),
 				// A message that says one of this tool's options is a request for it (`specialist.ts`).
 				bindToRequest: bindEnumValues(tool, intent, (parameter) =>
@@ -703,17 +715,18 @@ export async function createWebMcpActions(
 					// Every item of a list the site showed: nothing listed means
 					// nothing to remove (told truthfully from the answer, not from a
 					// model's guess); a list this could not read is a failed step.
-					if (intent === "removeFromCart" && ctx.state[SCOPE_ALL] === true) {
-						if (ctx.state[LIST_READ] === true) {
-							if (ctx.state[LIST_EMPTY] === true) {
-								return {
-									...effectsOf(intent, taxonomy),
-									[toolResultKey]: true,
-								};
-							}
-							if (readItems(ctx.state, LISTED_ITEMS).length === 0) {
-								return { [toolResultKey]: false };
-							}
+					if (intent === "removeFromCart" && ctx.state[LIST_READ] === true) {
+						if (ctx.state[LIST_EMPTY] === true) {
+							return {
+								...effectsOf(intent, taxonomy),
+								[toolResultKey]: true,
+							};
+						}
+						if (
+							ctx.state[SCOPE_ALL] === true &&
+							readItems(ctx.state, LISTED_ITEMS).length === 0
+						) {
+							return { [toolResultKey]: false };
 						}
 					}
 					// Several things asked for at once: this tool is called once per
@@ -820,10 +833,30 @@ export async function createWebMcpActions(
 					const schema = tool.inputSchema ?? { type: "object" as const };
 					// The items to remove come from the list the site showed, the
 					// field to fill from the tool's schema: no model, no names.
-					const listed =
-						intent === "removeFromCart" && callState[SCOPE_ALL] === true
+					const onList =
+						intent === "removeFromCart" && callState[LIST_READ] === true
 							? readItems(callState, LISTED_ITEMS)
 							: [];
+					const listed =
+						callState[SCOPE_ALL] === true
+							? onList
+							: pickListed(onList, namedItem(callState));
+					// Nothing named and several things in the cart: ask, don't pick.
+					if (
+						onList.length > 1 &&
+						listed.length === 0 &&
+						!namedItem(callState)
+					) {
+						return {
+							[toolResultKey]: false,
+							[MISSING_PARAMS]: JSON.stringify({
+								tool: tool.name,
+								params: [
+									{ name: "product", description: "which item to remove" },
+								],
+							}),
+						};
+					}
 					const cursor = Number(callState[cursorFact(tool.name)] ?? 0);
 					const removal =
 						listed.length > 0

@@ -95,6 +95,12 @@ export interface GoapAction {
 	 * (`bindListScope` in `list-removal.ts`).
 	 */
 	scopedPreconditions?: Partial<WorldState>;
+	/**
+	 * A remover told WHAT to remove by an id/key that only the site's list answer
+	 * shows (`remove_cart_item { key }`): it waits for the list on every removal,
+	 * not only «remove everything» (`bindListScope`).
+	 */
+	identifiesByKey?: boolean;
 }
 
 /**

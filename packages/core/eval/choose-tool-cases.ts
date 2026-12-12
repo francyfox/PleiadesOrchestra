@@ -262,4 +262,92 @@ export const TOOL_CHOICE_SITES: ToolChoiceSite[] = [
 			},
 		],
 	},
+	{
+		// The shalotts landing's demo shop (repo `shalotts`, src/lib/home/shop/tools.ts), descriptions as it announces them.
+		// A removal word goes to the guarded flow, not here, so «remove …» is covered by the planner tests instead.
+		site: "Reef (diving shop, shalotts demo)",
+		tools: [
+			{
+				name: "search_products",
+				description:
+					"Search the shop's catalog by keywords, with optional category, price range and sale filter. Shows the results to the visitor.",
+				options: {
+					category: ["Wetsuits", "Swimwear", "Diving", "Pool", "Bags & towels"],
+				},
+			},
+			{
+				name: "get_product",
+				description:
+					"Full card of one product: attributes, variation options, stock, price, rating.",
+			},
+			{
+				name: "list_categories",
+				description: "All product categories of the shop.",
+			},
+			{
+				name: "get_cart",
+				description:
+					"The visitor's current cart: items with their keys, quantities, total.",
+			},
+			{
+				name: "add_to_cart",
+				description:
+					"Add a product to the visitor's cart. For a product with variations pass `variation`: each variation attribute name with one of its allowed values.",
+			},
+			{
+				name: "update_cart_item",
+				description:
+					"Change the quantity of a cart item (use the key from get_cart).",
+			},
+			{
+				name: "remove_cart_item",
+				description:
+					"Remove an item from the cart (use the key from get_cart).",
+			},
+			{
+				name: "clear_cart",
+				description: "Remove every item from the visitor's cart in one step.",
+			},
+			{
+				name: "apply_coupon",
+				description: "Apply a discount code the visitor gave to their cart.",
+			},
+			{
+				name: "list_favorites",
+				description: "The products in the visitor's favorites (wishlist).",
+			},
+			{
+				name: "add_to_favorites",
+				description: "Save a product to the visitor's favorites (wishlist).",
+			},
+			{
+				name: "remove_from_favorites",
+				description:
+					"Remove a product from the visitor's favorites (wishlist).",
+			},
+		],
+		cases: [
+			{ message: "find me diving watches", expected: "search_products" },
+			{
+				message: "show me the Abyss Dive Computer",
+				expected: "search_products",
+			},
+			{ message: "anything on sale under $50?", expected: "search_products" },
+			{ message: "what categories do you sell?", expected: "list_categories" },
+			{ message: "what is in my cart?", expected: "get_cart" },
+			{
+				message: "add the Abyss Dive Computer to the cart",
+				expected: "add_to_cart",
+			},
+			{ message: "I have the code SUMMER20", expected: "apply_coupon" },
+			// Production: «добавь в избранное» went to add_to_cart although add_to_favorites exists.
+			{
+				message: "add the Abyss Dive Computer to favorites",
+				expected: "add_to_favorites",
+			},
+			{ message: "save the fins to my wishlist", expected: "add_to_favorites" },
+			{ message: "show my favorites", expected: "list_favorites" },
+			{ message: "thanks, bye", expected: "chat" },
+		],
+	},
 ];

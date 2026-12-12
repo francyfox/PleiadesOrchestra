@@ -562,7 +562,12 @@ describe("prepareNewMessage: «remove everything» reads the list first", () => 
 	];
 	const visitor = { id: "u", channelId: "c" } as VisitorRow;
 
-	async function prepare(text: string, english: string, only = tools) {
+	async function prepare(
+		text: string,
+		english: string,
+		only = tools,
+		item?: string,
+	) {
 		const catalog = pruneUnproducibleFacts(
 			await createWebMcpActions({
 				tools: only,
@@ -574,7 +579,20 @@ describe("prepareNewMessage: «remove everything» reads the list first", () => 
 			worldStateStore: new InMemoryWorldStateStore(),
 			webmcpCatalog: new Map([["t1", catalog]]),
 			actions: [],
-			understandAgent: sayEnglish(english),
+			understandAgent: item
+				? {
+						fillArguments: async () => ({
+							en: english,
+							tasks: [
+								{
+									intent: "removeFromCart",
+									text: english,
+									items: [{ name: item, quantity: 0 }],
+								},
+							],
+						}),
+					}
+				: sayEnglish(english),
 			intentMemory: { classify: () => undefined },
 			now: () => 0,
 		} as unknown as ReplyDeps;
@@ -599,13 +617,11 @@ describe("prepareNewMessage: «remove everything» reads the list first", () => 
 		const prepared = await prepare(
 			"удали сыр из корзины",
 			"Remove the cheese from the cart.",
+			tools,
+			"Cheese",
 		);
 		expect(prepared.state.scopeAll).toBeUndefined();
-		const steps = plan(
-			{ ...prepared.state, product: "Cheese" },
-			{ inCart: false },
-			prepared.actions,
-		);
+		const steps = plan(prepared.state, { inCart: false }, prepared.actions);
 		expect(steps?.map((s) => s.name)).toEqual(["update_cart_item"]);
 	});
 
