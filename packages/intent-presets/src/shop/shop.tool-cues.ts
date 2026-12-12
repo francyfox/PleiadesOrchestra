@@ -41,7 +41,35 @@ const EDITS = [
 	"configure",
 ];
 const CART = ["cart", "basket", "bag"];
+/** The shopper's saved products: «remove from favorites» leaves the cart alone. */
+const SAVED = ["favorite", "favorites", "favourite", "favourites", "wishlist"];
 const STORE = ["store", "shop", "market"];
+/** Words for the site's texts (delivery, returns, articles), not for what it sells. */
+const PAGES = [
+	"site",
+	"page",
+	"pages",
+	"article",
+	"articles",
+	"post",
+	"posts",
+	"blog",
+	"faq",
+	"help",
+	"docs",
+	"content",
+];
+const CATALOG = [
+	"product",
+	"products",
+	"item",
+	"items",
+	"catalog",
+	"catalogue",
+	"goods",
+];
+/** A discount taken off the cart is not an item taken out of it. */
+const DISCOUNTS = ["coupon", "coupons", "discount", "promo", "voucher"];
 
 /** `undefined` when the name decides nothing and the decision model should. */
 export function intentFromToolCues(tool: {
@@ -51,8 +79,11 @@ export function intentFromToolCues(tool: {
 	const words = tokens(tool.name);
 	if (words.length === 0) return undefined;
 
+	if (has(words, ...SAVED)) {
+		return has(words, ...READS) ? "readState" : "other";
+	}
 	if (has(words, "remove", "delete", "clear", "empty", "cancel")) {
-		return "removeFromCart";
+		return has(words, ...DISCOUNTS) ? "other" : "removeFromCart";
 	}
 	if (has(words, "checkout", "pay", "purchase")) return "checkout";
 	if (words.includes("place") && words.includes("order")) return "checkout";
@@ -64,7 +95,12 @@ export function intentFromToolCues(tool: {
 	) {
 		return "chooseStore";
 	}
-	if (has(words, "search", "find", "lookup", "query")) return "search";
+	if (has(words, "search", "find", "lookup", "query")) {
+		// A second «search» would compete with the catalog's and leave no ids to buy by.
+		return has(words, ...PAGES) && !has(words, ...CATALOG)
+			? "readState"
+			: "search";
+	}
 	if (has(words, "filter", "sort")) return "filter";
 	if (has(words, "navigate", "goto", "go", "open", "visit")) return "navigate";
 	// What only reads leaves the cart, the catalog and the order as they were;

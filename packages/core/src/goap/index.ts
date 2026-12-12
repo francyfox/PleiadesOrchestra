@@ -97,7 +97,11 @@ export type {
 } from "#core/goap/text-action";
 export { createTextAction } from "#core/goap/text-action";
 export type { ToolChoice, ToolOption } from "#core/goap/tool-choice";
-export { askedOptions, chooseTool } from "#core/goap/tool-choice";
+export {
+	askedOptions,
+	chooseTool,
+	toolsNamedBesideCart,
+} from "#core/goap/tool-choice";
 export type { ToolErrorCode, ToolErrorLanguage } from "#core/goap/tool-error";
 export {
 	lastToolError,

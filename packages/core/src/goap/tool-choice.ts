@@ -18,6 +18,8 @@ export interface ToolOption {
 }
 
 export interface ChooseToolConfig {
+	/** Show descriptions in every round: a name alone («search site») hides what a tool answers. */
+	explain?: boolean;
 	decisionAgent: DecisionAgent;
 	tools: ToolOption[];
 	/** The channel's merged presets (which tools are only taken from words); the shop's when unset. */
@@ -140,6 +142,28 @@ function namedBeside(
 	);
 }
 
+/**
+ * The tools a message names that are not about the cart («add … to favorites»,
+ * «remove … from my wishlist»). A channel with a preset asks its intent
+ * classifier, which knows no such tool. A message that says the cart names none.
+ */
+export function toolsNamedBesideCart<T extends ToolOption>(
+	message: string,
+	tools: T[],
+): T[] {
+	if (/\b(cart|basket)\b/i.test(message)) return [];
+	// Shop-domain layer: a wishlist is the favorites; every shop tool is about a «product».
+	const said = message
+		.replace(/\bwish\s*list\b/gi, "favorites")
+		.replace(/\b(promo|discount|voucher)\s*code\b/gi, "coupon")
+		.replace(/\b(product|item)s?\b/gi, "");
+	const cart = tools.filter((tool) => tool.effects?.inCart !== undefined);
+	// A site without cart tools has nothing to be beside.
+	if (cart.length === 0) return [];
+	const rest = tools.filter((tool) => !cart.includes(tool));
+	return namedBeside(said, cart, rest) as T[];
+}
+
 export async function chooseTool(
 	config: ChooseToolConfig,
 	message: string,
@@ -209,7 +233,7 @@ export async function chooseTool(
 		const { choice, rounds } = await ask(
 			group,
 			`group ${index + 1} of ${groups.length}`,
-			groups.length === 1 ? toolExplained : toolCriteria,
+			config.explain || groups.length === 1 ? toolExplained : toolCriteria,
 		);
 		const probability = rounds[rounds.length - 1]?.probability;
 		if (choice === CHAT) chat = Math.max(chat ?? 0, probability ?? 1);
