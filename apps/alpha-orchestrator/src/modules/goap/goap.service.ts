@@ -452,7 +452,7 @@ export function replyChunks(
 function earlierLine(state: WorldState): string {
 	const text = state[REPLY_TO_FACT];
 	return typeof text === "string" && text
-		? `The visitor is answering this earlier assistant message: «${text}». `
+		? `The visitor is answering this earlier assistant message: «${text}» (answer in the language of the visitor's own message, not the language of the earlier assistant message). `
 		: "";
 }
 

@@ -220,6 +220,20 @@ describe("the language of the reply", () => {
 		);
 	});
 
+	test("an earlier assistant message in another language does not set the answer language", () => {
+		const [chunk] = replyChunks(
+			{
+				...note,
+				userMessage: "move to favourite lagoon wetsuit",
+				replyTo: "Пожалуйста, укажите товар.",
+			},
+			1000,
+		);
+		expect(chunk).toContain(
+			"not the language of the earlier assistant message",
+		);
+	});
+
 	test("a language picked in the widget wins over the message", () => {
 		expect(last({ "page:lang": "ru", "ui:langChosen": true })).toBe(
 			"Answer in Russian.",
