@@ -9,7 +9,11 @@
  * `options:<tool>`. Each tool's effects come from `classifyToolIntent`, as on
  * registration.
  *   bun run eval:choose-tool
- * Env: DECISION_BASE_URL (unset: delta, FUNCTION_CALL_*; a URL ending in
+ * Every case is asked EVAL_RUNS times (default 3): a model is not deterministic, so one
+ * run cannot tell a fix from luck. The report gives each mode's success rate, and every
+ * case that is not 100% with its rate («2/3») and what it chose instead; a case that
+ * is neither always right nor always wrong is marked flaky.
+ * Env: EVAL_RUNS, DECISION_BASE_URL (unset: delta, FUNCTION_CALL_*; a URL ending in
  * `/decisions` is OpenRouter), DECISION_API_KEY, DECISION_MODEL; or
  * `albedo eval --name choose-tool` takes the running orchestrator's.
  */
@@ -28,8 +32,13 @@ const agent = evalDecisionAgent();
 
 type Mode = "names only" | "descriptions" | "as shipped";
 const MODES: Mode[] = ["names only", "descriptions", "as shipped"];
+const RUNS = Math.max(1, Number(process.env.EVAL_RUNS ?? 3));
 const score = Object.fromEntries(MODES.map((m) => [m, { ok: 0, total: 0 }]));
-const misses: string[] = [];
+/** Per case and mode: how often it was right and what it chose when it was not. */
+const cases = new Map<
+	string,
+	{ label: string; want: string; ok: number; runs: number; got: string[] }
+>();
 
 for (const site of TOOL_CHOICE_SITES) {
 	const tools: ToolOption[] = await Promise.all(
@@ -50,42 +59,62 @@ for (const site of TOOL_CHOICE_SITES) {
 	);
 	for (const { message, expected } of site.cases) {
 		for (const mode of MODES) {
-			const choice = await chooseTool(
-				{
-					decisionAgent: agent,
-					tools: mode === "names only" ? namesOnly : tools,
-					...(mode === "as shipped"
-						? { intent: intentFromMessageCues(SHOP_TAXONOMY, message) }
-						: {}),
-				},
-				message,
-			);
-			const chosen =
-				choice.kind === "tool"
-					? tools.find((tool) => tool.name === choice.tool)
-					: undefined;
-			const asked =
-				chosen &&
-				(await askedOptions({ decisionAgent: agent }, chosen, message));
-			const got =
-				choice.kind !== "tool"
-					? choice.kind
-					: asked
-						? `options:${choice.tool}`
-						: choice.tool;
-			const s = score[mode] as { ok: number; total: number };
-			s.total++;
-			if (got === expected) s.ok++;
-			else
-				misses.push(
-					`  [${mode}] ${site.site}: «${message}» → ${got} (want ${expected})`,
+			for (let run = 0; run < RUNS; run++) {
+				const choice = await chooseTool(
+					{
+						decisionAgent: agent,
+						tools: mode === "names only" ? namesOnly : tools,
+						...(mode === "as shipped"
+							? { intent: intentFromMessageCues(SHOP_TAXONOMY, message) }
+							: {}),
+					},
+					message,
 				);
+				const chosen =
+					choice.kind === "tool"
+						? tools.find((tool) => tool.name === choice.tool)
+						: undefined;
+				const asked =
+					chosen &&
+					(await askedOptions({ decisionAgent: agent }, chosen, message));
+				const got =
+					choice.kind !== "tool"
+						? choice.kind
+						: asked
+							? `options:${choice.tool}`
+							: choice.tool;
+				const s = score[mode] as { ok: number; total: number };
+				s.total++;
+				if (got === expected) s.ok++;
+				const key = `${mode}|${site.site}|${message}`;
+				const entry = cases.get(key) ?? {
+					label: `[${mode}] ${site.site}: «${message}»`,
+					want: expected,
+					ok: 0,
+					runs: 0,
+					got: [],
+				};
+				entry.runs++;
+				if (got === expected) entry.ok++;
+				else entry.got.push(got);
+				cases.set(key, entry);
+			}
 		}
 	}
 }
 
 for (const mode of MODES) {
 	const { ok, total } = score[mode] as { ok: number; total: number };
-	console.log(`${mode.padEnd(13)} ${ok}/${total}`);
+	const rate = ((100 * ok) / total).toFixed(1);
+	console.log(
+		`${mode.padEnd(13)} ${rate}% (${ok}/${total} answers, ${RUNS} runs of each case)`,
+	);
 }
-for (const line of misses) console.log(line);
+for (const entry of cases.values()) {
+	if (entry.ok === entry.runs) continue;
+	const flaky = entry.ok > 0 ? " FLAKY" : "";
+	const got = [...new Set(entry.got)].join(", ");
+	console.log(
+		`  ${entry.label} ${entry.ok}/${entry.runs}${flaky}: want ${entry.want}, got ${got}`,
+	);
+}
