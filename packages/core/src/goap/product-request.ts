@@ -266,7 +266,14 @@ function readEnglishItem(phrase: string): {
 	}
 	text = text.replace(DETERMINERS, "").replace(CONTAINERS, "").trim();
 
-	return { query: text.split(" ").slice(0, 4).join(" ").trim(), quantity };
+	// A place the TRAILING list lacks («to favorites») is cut by the word cap, which would leave its «to» behind.
+	const query = text
+		.split(" ")
+		.slice(0, 4)
+		.join(" ")
+		.replace(/\s+(?:to|in|into|on|from|for|of|and)$/i, "")
+		.trim();
+	return { query, quantity };
 }
 
 const RU_NUMBERS: Record<string, number> = {

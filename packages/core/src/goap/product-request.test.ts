@@ -54,6 +54,15 @@ describe("parseProductRequest", () => {
 });
 
 describe("extractProductRequest (from the English translation, no model)", () => {
+	test("a place the word list lacks leaves no dangling «to» in the query", () => {
+		expect(
+			extractProductRequest("add glide long fins to favorites", "x")?.query,
+		).toBe("glide long fins");
+		expect(
+			extractProductRequest("add coral one piece to favorites", "x")?.query,
+		).toBe("coral one piece");
+	});
+
 	const cases: [string, { query: string; quantity: number }][] = [
 		["buy one cheese.", { query: "cheese", quantity: 1 }],
 		["Buy 1 cheese", { query: "cheese", quantity: 1 }],
