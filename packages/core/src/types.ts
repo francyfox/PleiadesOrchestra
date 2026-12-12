@@ -24,6 +24,8 @@ export interface IncomingMessage {
 	historyText?: string;
 	/** Replaces the agent's own system prompt for this message (a channel's persona, built by the caller). */
 	systemPrompt?: string;
+	/** Replaces the labels in the reply with real values, before it is streamed or stored. */
+	fill?: (text: string) => string;
 }
 
 /**
