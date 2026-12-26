@@ -1,5 +1,6 @@
 import { Elysia, t } from "elysia";
 import type { RouteDeps } from "../../app.types.ts";
+import { isStaff } from "../accounts/accounts.schema.ts";
 import { requireAdmin } from "../auth/auth.service.ts";
 import { ApiError } from "../common/common.schema.ts";
 import {
@@ -23,6 +24,17 @@ import {
 	mayAccessChannel,
 	ownerScope,
 } from "./channels.service.ts";
+
+/** Only staff set limits: an owner must not lift the ones set on them. */
+const mayLimit = (
+	account: { level: number },
+	body: {
+		expiresAt?: number | null;
+		spendLimits?: unknown[];
+	},
+) =>
+	isStaff(account.level) ||
+	(body.expiresAt === undefined && body.spendLimits === undefined);
 
 /**
  * Channels. Staff see and edit all; a user (level 200) only their own: the
@@ -58,9 +70,9 @@ export function channelsRoutes({ auth, orchestrator }: RouteDeps) {
 				.post(
 					"/channels",
 					async ({ body, account, status }) => {
-						const slug = body.slug.trim();
+						const slug = body.slug?.trim();
 						const name = body.name.trim();
-						if (!isValidSlug(slug) || !name) {
+						if ((slug !== undefined && !isValidSlug(slug)) || !name) {
 							return status(400, { error: "invalid_channel" });
 						}
 						if (
@@ -69,9 +81,12 @@ export function channelsRoutes({ auth, orchestrator }: RouteDeps) {
 						) {
 							return status(400, { error: "invalid_language" });
 						}
+						if (!mayLimit(account, body)) {
+							return status(403, { error: "forbidden" });
+						}
 						const ownerId = ownerScope(account) ?? body.ownerId;
 						return orchestrator.as(account.id).createChannel({
-							slug,
+							...(slug === undefined ? {} : { slug }),
 							name,
 							kind: "web",
 							accessMode: body.accessMode ?? "open",
@@ -82,11 +97,18 @@ export function channelsRoutes({ auth, orchestrator }: RouteDeps) {
 								: {}),
 							...(body.intentSets ? { intentSets: body.intentSets } : {}),
 							...(ownerId ? { ownerId } : {}),
+							expiresAt: body.expiresAt,
+							spendLimits: body.spendLimits,
 						});
 					},
 					{
 						body: CreateChannelInput,
-						response: { 200: ChannelWithSecret, 400: ApiError, ...Upstream },
+						response: {
+							200: ChannelWithSecret,
+							400: ApiError,
+							403: ApiError,
+							...Upstream,
+						},
 						detail: {
 							summary: "Create a web-widget channel",
 							description:
@@ -99,6 +121,9 @@ export function channelsRoutes({ auth, orchestrator }: RouteDeps) {
 					async ({ params, body, account, status }) => {
 						if (!(await mayAccessChannel(orchestrator, account, params.id))) {
 							return status(404, { error: "not_found" });
+						}
+						if (!mayLimit(account, body)) {
+							return status(403, { error: "forbidden" });
 						}
 						if (
 							body.catalogLanguage !== undefined &&
@@ -118,6 +143,7 @@ export function channelsRoutes({ auth, orchestrator }: RouteDeps) {
 							200: t.Object({ channel: Channel }),
 							400: ApiError,
 							...OwnedUpstream,
+							403: ApiError,
 						},
 						detail: { summary: "Update / enable / disable a channel" },
 					},

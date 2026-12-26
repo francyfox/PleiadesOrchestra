@@ -6,76 +6,69 @@
  * docs). The widget (packages/pleiades-widget) can't import it (size budget):
  * its styles.css copies these values by hand, keep the two in step.
  *
- * Tweakcn theme: violet/mint/orange triad, square corners, hard 3px offset
- * shadows; chroma cut 15% from the original, its pink swapped for violet.
+ * Theme: shalotts.site (Geologica + Rubik Mono One, coral-red accent, wavy
+ * frames) mixed with a silver-and-indigo night (Silver Palace mood): antique
+ * gold curls, birds and a spire skyline, all drawn here (assets/*.svg).
+ * The side panel is the night in both themes.
  */
 :root {
-	--background: oklch(0.95 0 0);
-	--foreground: oklch(0.3712 0 0);
-	--card: oklch(1 0 0);
-	--card-foreground: oklch(0.4712 0 0);
-	--popover: oklch(1 0 0);
-	--popover-foreground: oklch(0.4712 0 0);
-	--primary: oklch(0.6 0.1467 290);
-	--primary-foreground: oklch(1 0 0);
-	--secondary: oklch(0.8835 0.0486 161.6932);
-	--secondary-foreground: oklch(0.3211 0 0);
-	--muted: oklch(0.9808 0.0121 169.2551);
-	--muted-foreground: oklch(0.4795 0 0);
-	--accent: oklch(0.9754 0.0101 23.7027);
-	--accent-foreground: oklch(0.3211 0 0);
+	--background: #f2f1f9;
+	--foreground: #23244a;
+	--card: #fdfcff;
+	--card-foreground: #2c2d52;
+	--popover: #fdfcff;
+	--popover-foreground: #2c2d52;
+	--primary: #c2143f;
+	--primary-foreground: #ffffff;
+	--secondary: #ecd9a4;
+	--secondary-foreground: #2b2340;
+	--muted: #e8e7f5;
+	--muted-foreground: #52547c;
+	--accent: #e2e4fb;
+	--accent-foreground: #23244a;
 	--destructive: oklch(0.577 0.183 27.325);
 	--destructive-foreground: oklch(1 0 0);
-	--border: oklch(0.7062 0.1467 290);
+	--border: #c3c2e4;
 	/* Inputs and the focus ring carry the primary colour: interactive parts stand out. */
 	--input: color-mix(in oklch, var(--primary) 45%, var(--background));
 	--ring: var(--primary);
-	--chart-1: oklch(0.8171 0.1114 290);
-	--chart-2: oklch(0.914 0.0542 169.8755);
-	--chart-3: oklch(0.9754 0.0101 23.7027);
-	--chart-4: oklch(0.9425 0.0356 290);
-	--chart-5: oklch(0.7175 0.1646 290);
-	--sidebar: oklch(1 0 0);
-	--sidebar-foreground: oklch(0.3211 0 0);
-	--sidebar-primary: oklch(0.7566 0.1752 290);
-	--sidebar-primary-foreground: oklch(1 0 0);
-	--sidebar-accent: oklch(0.9731 0.0167 290);
-	--sidebar-accent-foreground: oklch(0.3211 0 0);
-	--sidebar-border: oklch(1 0 0);
-	--sidebar-ring: oklch(0.7566 0.1752 290);
+	--chart-1: #c2143f;
+	--chart-2: #2f47a8;
+	--chart-3: #a8791c;
+	--chart-4: #7b5cc4;
+	--chart-5: #1f7f86;
+	--sidebar: #15163b;
+	--sidebar-foreground: #e4e5f6;
+	--sidebar-primary: #ff5c7a;
+	--sidebar-primary-foreground: #1b0a1c;
+	--sidebar-accent: #2b2e68;
+	--sidebar-accent-foreground: #ffffff;
+	--sidebar-border: #34377a;
+	--sidebar-ring: #8fa6ff;
 	/* Headings (a step darker than body text) and a readable teal for secondary marks (dates, done states). */
-	--heading: oklch(0.3211 0 0);
-	--tertiary: oklch(0.3574 0.0371 179.489);
+	--heading: #17183c;
+	--tertiary: #2f47a8;
 
-	--font-sans: "Poppins", "Montserrat Variable", sans-serif;
+	--font-sans: "Geologica Variable", sans-serif;
+	/* Page titles only. No Kazakh letters: `:lang(kk)` falls back below. */
+	--font-display: "Rubik Mono One", var(--font-sans);
 	--font-serif: "Lora", serif;
 	--font-mono: "Fira Code Variable", monospace;
-	--radius: 0.05rem;
+	--radius: 0.3rem;
 
-	--shadow-2xs: 3px 3px 0px 0px hsl(262 52.0303% 67.6471% / 0.5);
-	--shadow-xs: 3px 3px 0px 0px hsl(262 52.0303% 67.6471% / 0.5);
-	--shadow-sm:
-		3px 3px 0px 0px hsl(262 52.0303% 67.6471% / 1),
-		3px 1px 2px -1px hsl(262 52.0303% 67.6471% / 1);
-	--shadow:
-		3px 3px 0px 0px hsl(262 52.0303% 67.6471% / 1),
-		3px 1px 2px -1px hsl(262 52.0303% 67.6471% / 1);
-	--shadow-md:
-		3px 3px 0px 0px hsl(262 52.0303% 67.6471% / 1),
-		3px 2px 4px -1px hsl(262 52.0303% 67.6471% / 1);
-	--shadow-lg:
-		3px 3px 0px 0px hsl(262 52.0303% 67.6471% / 1),
-		3px 4px 6px -1px hsl(262 52.0303% 67.6471% / 1);
-	--shadow-xl:
-		3px 3px 0px 0px hsl(262 52.0303% 67.6471% / 1),
-		3px 8px 10px -1px hsl(262 52.0303% 67.6471% / 1);
-	--shadow-2xl: 3px 3px 0px 0px hsl(262 52.0303% 67.6471% / 2.5);
+	--shadow-2xs: 0 1px 3px -1px rgb(47 45 122 / 0.45);
+	--shadow-xs: 0 2px 8px -3px rgb(47 45 122 / 0.45);
+	--shadow-sm: 0 4px 14px -6px rgb(47 45 122 / 0.45);
+	--shadow: 0 6px 18px -8px rgb(47 45 122 / 0.45);
+	--shadow-md: 0 8px 24px -10px rgb(47 45 122 / 0.45);
+	--shadow-lg: 0 12px 32px -12px rgb(47 45 122 / 0.45);
+	--shadow-xl: 0 18px 44px -14px rgb(47 45 122 / 0.45);
+	--shadow-2xl: 0 24px 60px -16px rgb(47 45 122 / 0.45);
 
 	--tracking-normal: 0em;
 	/* Tailwind's spacing unit (default 0.25rem): the theme is a bit denser. */
 	--spacing: 0.21rem;
 
-	/* Violet → teal: the primary turns toward the mint secondary through blue. */
 	/*
 	 * Gradients run from a colour to a darker shade of itself (mixed with
 	 * black): strong for primary fills, soft for cards and the side panel.
@@ -98,8 +91,7 @@
 		var(--card) 30%,
 		color-mix(in oklch, var(--card), black var(--shade-soft))
 	);
-	/* Odd cards: the dark theme's teal (its --popover); light mixes it into the white card. */
-	--card-odd: color-mix(in oklch, var(--tertiary) 12%, var(--card));
+	--card-odd: color-mix(in oklch, var(--tertiary) 5%, var(--card));
 	--gradient-card-odd: linear-gradient(
 		160deg,
 		var(--card-odd) 30%,
@@ -110,88 +102,197 @@
 		var(--sidebar),
 		color-mix(in oklch, var(--sidebar), black var(--shade-soft))
 	);
-	/* Main background photo (Unsplash photo-1473343775075-61805b64e5d6, free licence, webp via ffmpeg). */
-	--page-photo: url("./assets/autumn-leaf.webp");
-	--photo-opacity: 2%;
+	/* Glows under the page art (body::before below). */
 	--gradient-page:
 		radial-gradient(
-			ellipse at top left,
-			color-mix(in oklch, var(--primary) 10%, transparent),
-			transparent 55%
+			ellipse at top right,
+			color-mix(in oklch, var(--tertiary) 18%, transparent),
+			transparent 60%
 		),
 		radial-gradient(
-			ellipse at bottom right,
-			color-mix(in oklch, var(--secondary) 25%, transparent),
+			ellipse at bottom left,
+			color-mix(in oklch, var(--chart-4) 14%, transparent),
 			transparent 55%
 		);
-	/* The whole page background: glows over the photo seen through a veil of --background. */
-	--page-veil: color-mix(
-		in oklch,
-		var(--background),
-		transparent var(--photo-opacity)
-	);
-	--page-background:
-		var(--gradient-page), linear-gradient(var(--page-veil), var(--page-veil)),
-		var(--page-photo);
+	--page-background: var(--gradient-page);
+	--art-opacity: 0.55;
 }
 
 .dark {
-	--background: oklch(0.2828 0.0232 78.3195);
-	--foreground: oklch(1 0 0);
-	--card: oklch(0.3847 0.057 37.2681);
-	--card-foreground: oklch(1 0 0);
-	--popover: oklch(0.3574 0.0371 179.489);
-	--popover-foreground: oklch(1 0 0);
-	--primary: oklch(0.9754 0.0101 23.7027);
-	--primary-foreground: oklch(0.4175 0.0477 60.1972);
-	--secondary: oklch(0.8359 0.1432 89.1327);
-	--secondary-foreground: oklch(0.2828 0.0232 78.3195);
-	--muted: oklch(0.3135 0.0093 196.6061);
-	--muted-foreground: oklch(0.9185 0.033 290);
-	--accent: oklch(0.6512 0.1567 45.5556);
-	--accent-foreground: oklch(1 0 0);
+	--art-opacity: 0.6;
+	--background: #10112b;
+	--foreground: #e4e5f6;
+	--card: #1a1c45;
+	--card-foreground: #e4e5f6;
+	--popover: #22245a;
+	--popover-foreground: #e4e5f6;
+	--primary: #ff5c7a;
+	--primary-foreground: #1b0a1c;
+	--secondary: #e0bd6a;
+	--secondary-foreground: #171333;
+	--muted: #24275a;
+	--muted-foreground: #b3b6dc;
+	--accent: #2f3580;
+	--accent-foreground: #ffffff;
 	--destructive: oklch(0.704 0.162 22.216);
 	--destructive-foreground: oklch(0.312 0.0369 178.6158);
-	--border: oklch(0.4786 0.0905 59.3853);
+	--border: #3b3f80;
 	--input: color-mix(in oklch, var(--ring) 45%, var(--background));
-	--ring: oklch(0.7636 0.0887 161.3018);
-	--chart-1: oklch(0.7636 0.0887 161.3018);
-	--chart-2: oklch(0.9185 0.033 290);
-	--chart-3: oklch(0.7843 0.077 290);
-	--chart-4: oklch(0.5457 0.0946 162.8054);
-	--chart-5: oklch(0.3135 0.0093 196.6061);
-	--sidebar: oklch(0.2845 0.0316 181.1728);
-	--sidebar-foreground: oklch(1 0 0);
-	--sidebar-primary: oklch(0.7566 0.1752 290);
-	--sidebar-primary-foreground: oklch(1 0 0);
-	--sidebar-accent: oklch(0.9731 0.0167 290);
-	--sidebar-accent-foreground: oklch(0.353 0.0298 198.5218);
-	--sidebar-border: oklch(0.4628 0.0301 201.2348);
-	--sidebar-ring: oklch(0.7566 0.1752 290);
-	--heading: oklch(1 0 0);
-	--tertiary: var(--ring);
+	--ring: #8fa6ff;
+	--chart-1: #ff5c7a;
+	--chart-2: #7fa8ff;
+	--chart-3: #e0bd6a;
+	--chart-4: #b79cff;
+	--chart-5: #5fd0c8;
+	--heading: #f4f2ff;
+	--tertiary: #8fc2ff;
 
 	/* Dark primary is near-white with dark text: a lighter shade keeps that text readable. */
-	--card-odd: oklch(0.3574 0.0371 179.489);
+	--card-odd: #1f2252;
 	--shade-strong: 14%;
 	--shade-soft: 22%;
 
-	--shadow-2xs: 3px 3px 0px 0px hsl(173.8776 25.2424% 32.3529% / 0.5);
-	--shadow-xs: 3px 3px 0px 0px hsl(173.8776 25.2424% 32.3529% / 0.5);
-	--shadow-sm:
-		3px 3px 0px 0px hsl(173.8776 25.2424% 32.3529% / 1),
-		3px 1px 2px -1px hsl(173.8776 25.2424% 32.3529% / 1);
-	--shadow:
-		3px 3px 0px 0px hsl(173.8776 25.2424% 32.3529% / 1),
-		3px 1px 2px -1px hsl(173.8776 25.2424% 32.3529% / 1);
-	--shadow-md:
-		3px 3px 0px 0px hsl(173.8776 25.2424% 32.3529% / 1),
-		3px 2px 4px -1px hsl(173.8776 25.2424% 32.3529% / 1);
-	--shadow-lg:
-		3px 3px 0px 0px hsl(173.8776 25.2424% 32.3529% / 1),
-		3px 4px 6px -1px hsl(173.8776 25.2424% 32.3529% / 1);
-	--shadow-xl:
-		3px 3px 0px 0px hsl(173.8776 25.2424% 32.3529% / 1),
-		3px 8px 10px -1px hsl(173.8776 25.2424% 32.3529% / 1);
-	--shadow-2xl: 3px 3px 0px 0px hsl(173.8776 25.2424% 32.3529% / 2.5);
+	--shadow-2xs: 0 1px 3px -1px rgb(0 0 16 / 0.8);
+	--shadow-xs: 0 2px 8px -3px rgb(0 0 16 / 0.8);
+	--shadow-sm: 0 4px 14px -6px rgb(0 0 16 / 0.8);
+	--shadow: 0 6px 18px -8px rgb(0 0 16 / 0.8);
+	--shadow-md: 0 8px 24px -10px rgb(0 0 16 / 0.8);
+	--shadow-lg: 0 12px 32px -12px rgb(0 0 16 / 0.8);
+	--shadow-xl: 0 18px 44px -14px rgb(0 0 16 / 0.8);
+	--shadow-2xl: 0 24px 60px -16px rgb(0 0 16 / 0.8);
+}
+
+/*
+ * The side panel (admin and docs) is the night sky in both themes: the tokens
+ * are re-pointed inside it, so whatever it holds stays readable.
+ */
+:root [data-sidebar="sidebar"],
+:root .theme-default-sidebar.theme-default-sidebar {
+	--foreground: var(--sidebar-foreground);
+	--heading: #f4f2ff;
+	--muted: var(--sidebar-accent);
+	--muted-foreground: #b3b6dc;
+	--border: var(--sidebar-border);
+	--primary: var(--sidebar-primary);
+	--primary-foreground: var(--sidebar-primary-foreground);
+	/* Computed on :root from the page's primary: rebuilt from the night's. */
+	--gradient-primary: linear-gradient(
+		135deg,
+		var(--sidebar-primary),
+		color-mix(in oklch, var(--sidebar-primary), black 8%)
+	);
+	--svp-text: var(--sidebar-foreground);
+	--svp-c-heading: #f4f2ff;
+	--svp-primary: var(--sidebar-primary);
+	color: var(--sidebar-foreground);
+	/* A halo in the panel's colour keeps labels readable over the art. */
+	text-shadow:
+		0 0 3px var(--sidebar),
+		0 0 6px var(--sidebar);
+	background:
+		url("./assets/city.svg") bottom center / auto 13rem no-repeat,
+		linear-gradient(180deg, var(--sidebar), #232566);
+}
+
+/*
+ * Larger text for low vision; a percentage keeps the visitor's own browser
+ * setting in charge. Everything sized in rem follows.
+ */
+html {
+	font-size: 112.5%;
+}
+
+/* The same halo for page text that may cross a branch or the skyline. */
+h1,
+h2,
+h3,
+p,
+li {
+	text-shadow:
+		0 0 3px var(--background),
+		0 0 8px var(--background);
+}
+
+/* Branches, the night city and drawn snow behind every page (assets/, scripts/art.ts). */
+body::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: -1;
+	pointer-events: none;
+	opacity: var(--art-opacity);
+	background:
+		url("./assets/snow.svg") center / cover,
+		url("./assets/branches.svg") top right / min(28rem, 55vw) auto no-repeat,
+		url("./assets/city.svg") bottom center / max(100%, 70rem) auto no-repeat;
+}
+@media (prefers-contrast: more) {
+	body::before {
+		display: none;
+	}
+}
+
+/* The wavy frame of shalotts.site, in gold, on the current menu item. */
+:root [data-sidebar="menu-button"][data-active="true"],
+:root .links > .link.active.active {
+	text-shadow: none;
+	border-image: url("./assets/wave.svg") 8 / 8px / 3px round;
+}
+
+/* Tables sit on a card: the page ornament must not run under their text. */
+[data-slot="table-container"] {
+	background-color: var(--card);
+}
+
+h1 {
+	font-family: var(--font-display);
+	letter-spacing: -0.02em;
+	text-decoration: underline wavy
+		color-mix(in oklch, var(--primary) 70%, transparent) 2px;
+	text-underline-offset: 0.45em;
+}
+h1:lang(kk) {
+	font-family: var(--font-sans);
+}
+
+/*
+ * Admin page changes (its root layout calls startViewTransition; the docs theme
+ * has its own): only the page body moves, the side panel and the art stay put.
+ */
+:root [data-slot="sidebar-inset"] main {
+	view-transition-name: page;
+}
+::view-transition-old(page) {
+	animation: 120ms ease-in both page-out;
+}
+::view-transition-new(page) {
+	animation: 220ms 80ms ease-out both page-in;
+}
+@keyframes page-out {
+	to {
+		opacity: 0;
+	}
+}
+@keyframes page-in {
+	from {
+		opacity: 0;
+		transform: translateY(0.75rem);
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	::view-transition-group(*),
+	::view-transition-old(*),
+	::view-transition-new(*) {
+		animation: none !important;
+	}
+}
+
+/* Scrollbars of every page and scroll box. `scrollbar-color` is inherited, `scrollbar-width` is not; `.no-scrollbar` keeps its own. */
+:root {
+	scrollbar-color: color-mix(in oklab, var(--primary) 55%, transparent)
+		transparent;
+}
+
+:where(*:not(.no-scrollbar)) {
+	scrollbar-width: thin;
 }

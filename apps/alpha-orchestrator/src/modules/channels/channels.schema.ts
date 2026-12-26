@@ -22,6 +22,15 @@ export const ChannelRef = t.Object({
 	kind: ChannelKindSchema,
 });
 
+const SpendLimits = t.Array(
+	t.Object({
+		usd: t.Number({ exclusiveMinimum: 0 }),
+		everyHours: t.Nullable(t.Integer({ minimum: 1, maximum: 8784 })),
+		perVisitor: t.Optional(t.Boolean()),
+	}),
+	{ maxItems: 10 },
+);
+
 /** A channel as the admin sees it; secrets are never included. */
 export const Channel = t.Object({
 	id: t.String(),
@@ -42,6 +51,20 @@ export const Channel = t.Object({
 	intentSets: t.Array(t.String()),
 	/** Delta splits a message of several tasks even without intent sets. */
 	severalTasks: t.Boolean(),
+	/** Unix ms after which the channel stops answering; null = never. */
+	expiresAt: t.Nullable(t.Number()),
+	/** Budgets of model spend; the channel stops while any one is used up. */
+	spendLimits: t.Array(
+		t.Object({
+			usd: t.Number(),
+			/** Window the limit restarts in (from 00:00 UTC); null = for all time. */
+			everyHours: t.Nullable(t.Number()),
+			/** Every visitor has this budget of their own. */
+			perVisitor: t.Optional(t.Boolean()),
+			/** Absent for a per-visitor limit: there is no one number. */
+			spentUsd: t.Optional(t.Number()),
+		}),
+	),
 });
 
 export const ChannelsQuery = t.Composite([
@@ -55,7 +78,8 @@ export const ChannelsPage = t.Object({
 });
 
 export const CreateChannelBody = t.Object({
-	slug: SlugSchema,
+	/** Left out = made from the name. */
+	slug: t.Optional(SlugSchema),
 	name: t.String({ minLength: 1 }),
 	kind: t.Literal("web"),
 	accessMode: AccessModeSchema,
@@ -63,6 +87,8 @@ export const CreateChannelBody = t.Object({
 	catalogLanguage: t.Optional(LanguageSchema),
 	intentSets: t.Optional(t.Array(t.String())),
 	severalTasks: t.Optional(t.Boolean()),
+	expiresAt: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
+	spendLimits: t.Optional(SpendLimits),
 	/** admin-api account id; left out = staff-owned. */
 	ownerId: t.Optional(t.String({ minLength: 1 })),
 });
@@ -75,6 +101,8 @@ export const UpdateChannelBody = t.Object({
 	intentSets: t.Optional(t.Array(t.String())),
 	severalTasks: t.Optional(t.Boolean()),
 	disabled: t.Optional(t.Boolean()),
+	expiresAt: t.Optional(t.Nullable(t.Integer({ minimum: 0 }))),
+	spendLimits: t.Optional(SpendLimits),
 });
 
 /** The channel plus its secret key, shown only in this response. */

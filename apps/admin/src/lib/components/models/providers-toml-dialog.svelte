@@ -107,7 +107,7 @@
 			<Dialog.Description>{$content.toml.hint.value}</Dialog.Description>
 		</Dialog.Header>
 		{#if query.data}
-			<form bind:this={form} use:submitted class="grid gap-3">
+			<form bind:this={form} use:submitted class="flex min-w-0 flex-col gap-3">
 				<input type="hidden" name="toml" value={text} />
 				<div use:mountEditor={query.data.toml}></div>
 				<Dialog.Footer>

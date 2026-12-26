@@ -1,6 +1,7 @@
 <script lang="ts">
 	import { INTENT_SET_IDS } from "admin-api/forms";
 	import { useIntlayer } from "svelte-intlayer";
+	import { HelpTip } from "#lib/components/ui/help-tip/index.js";
 	import { Label } from "#lib/components/ui/label/index.js";
 	import { SearchMultiSelect } from "#lib/components/ui/search-multi-select/index.js";
 
@@ -18,7 +19,10 @@
 </script>
 
 <div class="grid gap-2">
-	<Label>{$content.intentSets.label.value}</Label>
+	<div class="flex items-center gap-1.5">
+		<Label>{$content.intentSets.label.value}</Label>
+		<HelpTip text={$content.intentSets.hint.value} />
+	</div>
 	<!-- No pick sends no input at all: this marker tells the form that "nothing picked" means an empty list. -->
 	<input type="hidden" name="intentSetsShown" value="1" />
 	<SearchMultiSelect
@@ -31,5 +35,4 @@
 		clearLabel={$content.intentSets.clear.value}
 		removeLabel={(label) => $content.intentSets.remove({ label })}
 	/>
-	<p class="text-xs text-muted-foreground">{$content.intentSets.hint.value}</p>
 </div>

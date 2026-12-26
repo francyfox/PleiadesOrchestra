@@ -7,6 +7,7 @@
 	} from "@tanstack/svelte-table";
 	import { useIntlayer } from "svelte-intlayer";
 	import DataTable from "#lib/components/data-table.svelte";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 
 	const content = useIntlayer("faq");
 
@@ -91,7 +92,7 @@
 			? row.default.literal
 			: $content.start.attributes[row.default.phrase].value;
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, Row>();
 	const table = createTable({
 		features,

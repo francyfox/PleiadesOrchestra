@@ -8,6 +8,7 @@
 	import type { PerformanceReport } from "#lib/api-types.js";
 	import DataTable from "#lib/components/data-table.svelte";
 	import { useFormat } from "#lib/i18n/use-format.js";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 
 	type Row = PerformanceReport["rows"][number];
 	/** Per-day percentiles of one call kind, newest first. */
@@ -16,7 +17,7 @@
 	const content = useIntlayer("performance");
 	const format = useFormat();
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, Row>();
 	const ms = (key: "p50" | "p90" | "p99" | "max") =>
 		helper.accessor(key, {

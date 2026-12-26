@@ -14,6 +14,7 @@
 	import CopyValue from "#lib/components/copy-value.svelte";
 	import DataTable from "#lib/components/data-table.svelte";
 	import IconButton from "#lib/components/icon-button.svelte";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 	import { useModelsEnhance } from "./use-models-enhance";
 
 	let {
@@ -30,7 +31,7 @@
 		() => (confirmOpen = false),
 	);
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, Provider>();
 	const table = createTable({
 		features,

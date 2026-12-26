@@ -42,11 +42,6 @@
 	--docsearch-hit-background: var(--card);
 }
 
-/* Light: the token's veil (2% transparent) hid the photo; let it through. shortcut: one value for light, upgrade if dark needs it too */
-:root:not(.dark) {
-	--photo-opacity: 10%;
-}
-
 html body {
 	margin: 0;
 	background-color: var(--background);
@@ -58,14 +53,21 @@ html body {
 	font-family: var(--font-sans);
 }
 
+/* The theme paints the dark body zinc with a heavier selector. */
+:root:root.dark body {
+	background-color: var(--background);
+}
+
 :root .header.header {
 	background-color: var(--card);
 	background-image: var(--gradient-card);
 }
 
-:root .theme-default-sidebar.theme-default-sidebar {
-	background-color: var(--sidebar);
-	background-image: var(--gradient-sidebar);
+/* The night background comes from tokens.css; the theme paints these texts zinc in scoped rules. */
+:root:root .theme-default-sidebar .group-title,
+:root:root .theme-default-sidebar .group-title *,
+:root:root .theme-default-sidebar .links > .link:not(.active),
+:root:root .theme-default-sidebar .links > .link:not(.active) * {
 	color: var(--sidebar-foreground);
 }
 
@@ -158,6 +160,29 @@ html body {
 	margin-block: 0;
 }
 
+/* Long text reads on a sheet, not straight on the page art. */
+:root .content {
+	padding-inline: 1rem;
+	border-radius: var(--radius);
+	background-color: color-mix(in oklch, var(--background) 85%, transparent);
+}
+
+/* Docs are for reading: of the page art only the skyline stays, no branches or snow. */
+:root body::before {
+	background:
+		url("../../../../packages/ui/src/assets/city.svg") bottom center /
+		max(100%, 70rem) auto no-repeat;
+}
+
+/* "On this page" on its own panel. */
+:root .toc.toc {
+	padding-inline: 0.75rem;
+	border: 1px solid var(--border);
+	border-radius: var(--radius);
+	background-color: color-mix(in oklch, var(--card) 85%, transparent);
+	box-sizing: border-box;
+}
+
 /* A raw <a> in a page (links to static files, see CLAUDE.md) styled like the theme's scoped Link. */
 :root .content a:not([class]) {
 	color: var(--svp-primary);
@@ -184,6 +209,27 @@ html body {
 :root:root.dark :not(pre) > code {
 	color: #fdba74;
 }
+/* A chip (`threadId`) moves to the next line whole; only one longer than the line is cut. */
+:root:root :not(pre) > code {
+	display: inline-block;
+	max-width: 100%;
+	word-break: normal;
+	overflow-wrap: break-word;
+}
+/* The names in a table's first column never break; the table scrolls if it must. */
+:root:root td:first-child code {
+	white-space: nowrap;
+}
+/* Tighter cells leave the text columns room beside an unbroken name. */
+:root:root .content :is(td, th) {
+	padding: 0.5rem 0.6rem;
+}
+:root:root .content table {
+	display: block;
+	max-width: 100%;
+	overflow-x: auto;
+}
+
 /* The code block's language badge: the theme's zinc-500 is 4.4:1 on its grey chip. */
 :root:root .svp-code-block--lang {
 	color: var(--muted-foreground);

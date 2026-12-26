@@ -11,6 +11,7 @@
 	import DataTable from "#lib/components/data-table.svelte";
 	import type { SpendUnit } from "#lib/i18n/format.js";
 	import { useFormat } from "#lib/i18n/use-format.js";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 	import { resolve } from "$app/paths";
 
 	/** Usage rows grouped by visitor, channel or model; visitor rows link to the visitor card, model rows show the price. */
@@ -28,7 +29,7 @@
 	const content = useIntlayer("dashboard");
 	const format = useFormat();
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, UsageRow>();
 	// Headers are functions so they follow the current locale.
 	const columns = helper.columns([

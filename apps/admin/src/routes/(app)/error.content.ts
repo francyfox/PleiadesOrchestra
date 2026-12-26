@@ -8,10 +8,15 @@ const errorContent = {
 			en: insert("Error {{status}}"),
 			kk: insert("Қате {{status}}"),
 		}),
+		clientTitle: t({
+			ru: "Не удалось показать страницу",
+			en: "The page could not be shown",
+			kk: "Бетті көрсету мүмкін болмады",
+		}),
 		clientError: t({
-			ru: "Ошибка в браузере (сервер ответил нормально). Подробности — в консоли разработчика. Если это случилось во время разработки после изменения зависимостей, перезапустите dev-сервер.",
-			en: "An error in the browser (the server responded fine). Details are in the developer console. If this happened in development after dependencies changed, restart the dev server.",
-			kk: "Браузердегі қате (сервер қалыпты жауап берді). Толығырақ — әзірлеуші консолінде. Бұл әзірлеу кезінде тәуелділіктер өзгергеннен кейін болса, dev-серверді қайта іске қосыңыз.",
+			ru: "Обновите страницу. Если ошибка повторится, сообщите администратору текст ниже.",
+			en: "Reload the page. If the error comes back, send the text below to your administrator.",
+			kk: "Бетті жаңартыңыз. Қате қайталанса, төмендегі мәтінді әкімшіге жіберіңіз.",
 		}),
 		orchestratorDown: t({
 			ru: "Оркестратор недоступен.",

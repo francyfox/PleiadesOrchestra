@@ -1,4 +1,5 @@
 import { standingOf } from "../account-billing/account-billing.service.ts";
+import { spentUsd } from "../channels/channel-limits.service.ts";
 import type { ChannelRow } from "../channels/channels.types.ts";
 import { channels } from "../database/database.schema.ts";
 import type { Db } from "../database/database.ts";
@@ -8,6 +9,9 @@ import {
 	DEFAULT_REPLY_PROMPT,
 } from "../persona/persona.service.ts";
 import type { Standing } from "../standing/standing.service.ts";
+
+type Served = Pick<ChannelRow, "ownerId"> &
+	Partial<Pick<ChannelRow, "id" | "expiresAt" | "spendLimits">>;
 
 /** Everything a request needs to find a channel quickly, built from one read of the table. */
 interface ChannelIndex {
@@ -97,15 +101,39 @@ export class ChannelDirectory {
 		return this.current().replyPrompts.get(channelId) ?? DEFAULT_REPLY_PROMPT;
 	}
 
+	/** Which staff limit of the channel is used up, if any. Spend is read fresh: every flush moves it. */
+	private limitReached({
+		id,
+		expiresAt,
+		spendLimits = [],
+	}: Served): "channel_expired" | "spend_limit" | null {
+		const now = this.now();
+		if (expiresAt != null && expiresAt <= now) return "channel_expired";
+		const spent =
+			id &&
+			spendLimits.some(
+				(limit) =>
+					!limit.perVisitor && spentUsd(this.db, id, limit, now) >= limit.usd,
+			);
+		return spent ? "spend_limit" : null;
+	}
+
 	/**
 	 * Why this channel's owner may not be served, or `null` when it may. Staff
 	 * channels (no owner) never are. Only the balance stops channels, so the
 	 * cached standing holds until a webhook or a debit refreshes it.
 	 */
-	suspension(channel: Pick<ChannelRow, "ownerId">): {
-		reason: "no_plan" | "plan_expired" | "no_balance";
+	suspension(channel: Served): {
+		reason:
+			| "no_plan"
+			| "plan_expired"
+			| "no_balance"
+			| "channel_expired"
+			| "spend_limit";
 		since: number | null;
 	} | null {
+		const limit = this.limitReached(channel);
+		if (limit) return { reason: limit, since: null };
 		const owner = channel.ownerId;
 		if (!owner) return null;
 		let standing = this.standings.get(owner);
@@ -118,15 +146,39 @@ export class ChannelDirectory {
 			: { reason: standing.reason, since: standing.since };
 	}
 
+	private visitorLimitReached(
+		{ id, spendLimits = [] }: Served,
+		visitorId: string,
+		ipHash: string | null,
+	): boolean {
+		return spendLimits.some(
+			(limit) =>
+				limit.perVisitor &&
+				id !== undefined &&
+				// The address too: a cleared browser is a new visitor, not a new budget.
+				[{ visitorId }, ...(ipHash ? [{ ipHash }] : [])].some(
+					(who) => spentUsd(this.db, id, limit, this.now(), who) >= limit.usd,
+				),
+		);
+	}
+
 	/**
 	 * Reserve one request hold on the channel owner's balance, or `null` when the
 	 * balance minus the holds in flight cannot cover it (answer 402). Read and
 	 * claim happen in one synchronous step, so parallel requests cannot both pass.
 	 * Call the returned function when the request's stream ends (after its usage
 	 * is debited); a hold left behind lapses after `HOLD_TTL_MS`. Staff channels
-	 * hold nothing.
+	 * hold nothing. A `visitorId` whose own limit is used up gets `null` too.
 	 */
-	reserve(channel: Pick<ChannelRow, "ownerId">): (() => void) | null {
+	reserve(
+		channel: Served,
+		visitorId?: string,
+		ipHash: string | null = null,
+	): (() => void) | null {
+		// shortcut: nothing is held, so requests already in flight can overshoot the channel's limit.
+		if (this.limitReached(channel)) return null;
+		if (visitorId && this.visitorLimitReached(channel, visitorId, ipHash))
+			return null;
 		const owner = channel.ownerId;
 		if (!owner) return () => {};
 		const now = this.now();

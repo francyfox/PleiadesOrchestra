@@ -4,6 +4,7 @@ import { LOCALES } from "./i18n.ts";
 export const PWA_ASSETS = [
 	"/manifest.webmanifest",
 	"/logo.svg",
+	"/favicon.svg",
 	"/icon-192.png",
 	"/icon-512.png",
 	"/icon-maskable-512.png",

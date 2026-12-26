@@ -18,11 +18,12 @@
 		"import:telegram-whitelist": "bun scripts/import-telegram-whitelist.ts"
 	},
 	"dependencies": {
+		"@paralleldrive/cuid2": "catalog:",
 		"@repo/core": "workspace:*",
 		"@repo/elysia-kit": "workspace:*",
 		"@repo/intent-presets": "workspace:*",
 		"@repo/tax": "workspace:*",
-		"@paralleldrive/cuid2": "catalog:",
+		"@sindresorhus/slugify": "^4.0.1",
 		"@t3-oss/env-core": "catalog:",
 		"drizzle-orm": "catalog:",
 		"elysia": "catalog:",

@@ -40,6 +40,15 @@ export const Channel = t.Composite([
 		createdAt: t.Number(),
 		/** Account id of the owner; null = staff-owned. */
 		ownerId: nullable(t.String()),
+		expiresAt: nullable(t.Number()),
+		spendLimits: t.Array(
+			t.Object({
+				usd: t.Number(),
+				everyHours: nullable(t.Number()),
+				perVisitor: t.Optional(t.Boolean()),
+				spentUsd: t.Optional(t.Number()),
+			}),
+		),
 	}),
 ]);
 

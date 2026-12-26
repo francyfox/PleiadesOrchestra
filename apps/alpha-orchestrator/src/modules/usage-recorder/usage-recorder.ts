@@ -21,6 +21,8 @@ export class SqliteUsageRecorder implements UsageRecorder {
 			log?: (message: string) => void;
 			/** Called once per account debited by a flush, after the transaction. */
 			onDebited?: (accountId: string) => void;
+			/** The salted hash of a visitor's address, stored with the call for per-visitor limits. */
+			ipHashOf?: (visitorId: string) => string | null;
 		} = {},
 	) {}
 
@@ -43,10 +45,10 @@ export class SqliteUsageRecorder implements UsageRecorder {
 		const insert = sqlite.query(
 			`INSERT INTO llm_calls (at, visitor_id, channel_id, thread_id, plan_run_id, action_name,
 				kind, provider, model, input_tokens, cache_read_tokens, output_tokens, latency_ms, ok, error, confidence, choices,
-				prompt, response, attempts, failed_statuses)
+				prompt, response, attempts, failed_statuses, cost_nano, ip_hash)
 			VALUES (?1, (SELECT id FROM visitors WHERE id = ?2), (SELECT channel_id FROM visitors WHERE id = ?2),
 				(SELECT id FROM threads WHERE id = ?3), (SELECT id FROM plan_runs WHERE id = ?4), ?5,
-				?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20)`,
+				?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15, ?16, ?17, ?18, ?19, ?20, ?21, ?22)`,
 		);
 		// The owner is read from the stored call: staff channels (NULL owner) and deleted ones debit nothing.
 		const debit = sqlite.query<
@@ -62,6 +64,18 @@ export class SqliteUsageRecorder implements UsageRecorder {
 		const debited = new Set<string>();
 		sqlite.transaction(() => {
 			for (const call of pending) {
+				// A failed call is recorded but never charged (market norm: refund on failure),
+				// even if the provider consumed tokens before failing.
+				const nano = call.ok
+					? usdToNano(
+							costUsd(
+								call.inputTokens ?? 0,
+								call.outputTokens ?? 0,
+								prices?.get(call.model),
+								call.cacheReadTokens ?? 0,
+							),
+						)
+					: 0;
 				const { lastInsertRowid } = insert.run(
 					call.at,
 					call.userId,
@@ -83,19 +97,9 @@ export class SqliteUsageRecorder implements UsageRecorder {
 					call.response ?? null,
 					call.attempts ?? null,
 					call.failedStatuses ? JSON.stringify(call.failedStatuses) : null,
+					nano,
+					this.billing.ipHashOf?.(call.userId) ?? null,
 				);
-				// A failed call is recorded but never charged (market norm: refund on failure),
-				// even if the provider consumed tokens before failing.
-				const nano = call.ok
-					? usdToNano(
-							costUsd(
-								call.inputTokens ?? 0,
-								call.outputTokens ?? 0,
-								prices?.get(call.model),
-								call.cacheReadTokens ?? 0,
-							),
-						)
-					: 0;
 				// A failed debit must not lose the usage rows or fail the reply.
 				if (nano > 0)
 					try {

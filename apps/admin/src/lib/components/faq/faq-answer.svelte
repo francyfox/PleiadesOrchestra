@@ -10,7 +10,7 @@
 	const content = useIntlayer("faq");
 </script>
 
-<article class="grid min-h-[300px] content-start gap-3 rounded-md border p-4" aria-live="polite">
+<article class="grid min-h-[300px] content-start gap-3 rounded-md border bg-card p-4" aria-live="polite">
 	{#if id}
 		<h3 class="font-medium">{$content.items[id].q.value}</h3>
 		<p class="text-sm whitespace-pre-line text-muted-foreground">{$content.items[id].a.value}</p>

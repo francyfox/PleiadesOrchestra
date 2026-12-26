@@ -10,6 +10,7 @@ import {
 	text,
 	uniqueIndex,
 } from "drizzle-orm/sqlite-core";
+import type { SpendLimit } from "../channels/channel-limits.service.ts";
 import type { FinanceRatesValue } from "../finance/finance.schema.ts";
 import type {
 	WebhookEvent,
@@ -51,6 +52,12 @@ export const channels = sqliteTable(
 		severalTasks: integer("several_tasks", { mode: "boolean" })
 			.notNull()
 			.default(false),
+		// Staff limits of the channel's keys: an end date (NULL = none) and budgets over `llm_calls.cost_nano`.
+		expiresAt: integer("expires_at"),
+		spendLimits: text("spend_limits", { mode: "json" })
+			.$type<SpendLimit[]>()
+			.notNull()
+			.default([]),
 	},
 	(table) => [index("channels_owner_idx").on(table.ownerId)],
 );
@@ -263,6 +270,10 @@ export const llmCalls = sqliteTable(
 		outputTokens: integer("output_tokens"),
 		latencyMs: integer("latency_ms").notNull(),
 		ok: integer("ok", { mode: "boolean" }).notNull(),
+		// What the call cost at the price of that moment (nano-USD); 0 = failed or no known price.
+		costNano: integer("cost_nano").notNull().default(0),
+		// Salted hash of the visitor's address then; what per-visitor limits count after the visitor row is purged.
+		ipHash: text("ip_hash"),
 		error: text("error"),
 		// A decision's probability for its answer (classify: the intent's confidence); NULL for generation.
 		confidence: real("confidence"),

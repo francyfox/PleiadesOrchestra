@@ -59,7 +59,7 @@ export function messagesRoutes({
 				body.threadId,
 				timestamp,
 			);
-			const release = directory.reserve(channel);
+			const release = directory.reserve(channel, visitor.id);
 			if (!release) return status(402, { code: "channel_suspended" as const });
 			const stream = reply.startReply(visitor, threadId, body.text, {
 				signal: request.signal,

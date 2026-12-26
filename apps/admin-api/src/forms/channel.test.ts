@@ -2,14 +2,9 @@ import { expect, test } from "bun:test";
 import { Value } from "@sinclair/typebox/value";
 import { CreateChannelForm, PersonaForm, UpdateChannelForm } from "./forms.ts";
 
-test("CreateChannelForm wants a slug of lowercase, digits and dashes", () => {
-	expect(Value.Check(CreateChannelForm, { slug: "my-site", name: "N" })).toBe(
-		true,
-	);
-	expect(Value.Check(CreateChannelForm, { slug: "My Site", name: "N" })).toBe(
-		false,
-	);
-	expect(Value.Check(CreateChannelForm, { slug: "a", name: "" })).toBe(false);
+test("CreateChannelForm wants a name; the slug is made by the server", () => {
+	expect(Value.Check(CreateChannelForm, { name: "N" })).toBe(true);
+	expect(Value.Check(CreateChannelForm, { name: "" })).toBe(false);
 });
 
 test("catalogLanguage is a code, not a name", () => {

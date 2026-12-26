@@ -9,6 +9,7 @@
 	import type { McpSite } from "#lib/api-types.js";
 	import DataTable from "#lib/components/data-table.svelte";
 	import { useFormat } from "#lib/i18n/use-format.js";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 
 	/** The sites that announced WebMCP functions; clicking a row opens the site's own page. */
 	let {
@@ -22,7 +23,7 @@
 	const content = useIntlayer("mcp");
 	const format = useFormat();
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, McpSite>();
 	const table = createTable({
 		features,

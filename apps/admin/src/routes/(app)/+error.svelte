@@ -11,7 +11,9 @@
 </script>
 
 <Alert.Root variant="destructive">
-	<Alert.Title>{$content.title({ status: page.status })}</Alert.Title>
+	<Alert.Title>
+		{clientSide ? $content.clientTitle.value : $content.title({ status: page.status })}
+	</Alert.Title>
 	<Alert.Description>
 		{#if clientSide}
 			<p>{$content.clientError.value}</p>

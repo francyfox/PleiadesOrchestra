@@ -8,6 +8,7 @@
 	import { Button } from "#lib/components/ui/button/index.js";
 	import * as Dialog from "#lib/components/ui/dialog/index.js";
 	import { FieldError } from "#lib/components/ui/field-error/index.js";
+	import { HelpTip } from "#lib/components/ui/help-tip/index.js";
 	import { Input } from "#lib/components/ui/input/index.js";
 	import { Label } from "#lib/components/ui/label/index.js";
 	import { Textarea } from "#lib/components/ui/textarea/index.js";
@@ -114,28 +115,34 @@
 				</div>
 				<div class="grid gap-2">
 					<div class="flex items-center justify-between gap-2">
-						<Label for="persona-instructions">{$content.persona.instructions.value}</Label>
+						<span class="flex items-center gap-1.5">
+							<Label for="persona-instructions">{$content.persona.instructions.value}</Label>
+							<HelpTip text={$content.persona.instructionsHint.value} />
+						</span>
 						{@render reset("instructions")}
 					</div>
 					<Textarea id="persona-instructions" name="instructions" rows={4} bind:value={form.instructions} aria-invalid={!!$errors?.instructions} />
 					{#if $errors?.instructions}<FieldError>{$errorText($errors.instructions)}</FieldError>{/if}
-					<p class="text-xs text-muted-foreground">{$content.persona.instructionsHint.value}</p>
 				</div>
 				<div class="grid gap-2">
 					<div class="flex items-center justify-between gap-2">
-						<Label for="persona-tone">{$content.persona.tone.value}</Label>
+						<span class="flex items-center gap-1.5">
+							<Label for="persona-tone">{$content.persona.tone.value}</Label>
+							<HelpTip text={$content.persona.toneHint.value} />
+						</span>
 						{@render reset("tone")}
 					</div>
 					<Input id="persona-tone" name="tone" bind:value={form.tone} />
-					<p class="text-xs text-muted-foreground">{$content.persona.toneHint.value}</p>
 				</div>
 				<div class="grid gap-2">
 					<div class="flex items-center justify-between gap-2">
-						<Label for="persona-lang">{$content.persona.defaultLang.value}</Label>
+						<span class="flex items-center gap-1.5">
+							<Label for="persona-lang">{$content.persona.defaultLang.value}</Label>
+							<HelpTip text={$content.persona.defaultLangHint.value} />
+						</span>
 						{@render reset("defaultLang")}
 					</div>
 					<Input id="persona-lang" name="defaultLang" bind:value={form.defaultLang} />
-					<p class="text-xs text-muted-foreground">{$content.persona.defaultLangHint.value}</p>
 				</div>
 				<div class="grid gap-2">
 					<div class="flex items-center justify-between gap-2">
@@ -153,11 +160,13 @@
 				</div>
 				<div class="grid gap-2">
 					<div class="flex items-center justify-between gap-2">
-						<Label for="persona-handoff">{$content.persona.handoffContact.value}</Label>
+						<span class="flex items-center gap-1.5">
+							<Label for="persona-handoff">{$content.persona.handoffContact.value}</Label>
+							<HelpTip text={$content.persona.handoffContactHint.value} />
+						</span>
 						{@render reset("handoffContact")}
 					</div>
 					<Input id="persona-handoff" name="handoffContact" bind:value={form.handoffContact} />
-					<p class="text-xs text-muted-foreground">{$content.persona.handoffContactHint.value}</p>
 				</div>
 				<div class="grid gap-1">
 					<Label>{$content.persona.previewTitle.value}</Label>

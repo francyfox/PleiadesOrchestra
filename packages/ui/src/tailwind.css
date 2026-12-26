@@ -5,6 +5,14 @@
  */
 @custom-variant dark (&:is(.dark *));
 
+/* Low vision: the smallest text is 0.875rem of an 18px root (tokens.css). */
+@theme {
+	--text-xs: 0.875rem;
+	--text-xs--line-height: 1.45;
+	--text-sm: 0.9375rem;
+	--text-sm--line-height: 1.5;
+}
+
 @theme inline {
 	--color-background: var(--background);
 	--color-foreground: var(--foreground);

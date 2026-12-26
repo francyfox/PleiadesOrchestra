@@ -31,6 +31,8 @@ const CHANNEL = {
 	catalogLanguage: "en",
 	intentSets: [],
 	severalTasks: false,
+	expiresAt: null,
+	spendLimits: [],
 	publishableKey: "pk",
 	disabledAt: null,
 	createdAt: 1,

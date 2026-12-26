@@ -5,7 +5,12 @@ test("the service worker serves the docs pages, their app files and the shell as
 	for (const path of ["/docs/intro/", "/ru/docs/intro/", "/kk/docs/x/"])
 		expect(pwaRoute(path)).toBe("page");
 	expect(pwaRoute("/_app/immutable/chunks/a1b2.js")).toBe("immutable");
-	for (const path of ["/manifest.webmanifest", "/logo.svg", "/icon-192.png"])
+	for (const path of [
+		"/manifest.webmanifest",
+		"/logo.svg",
+		"/favicon.svg",
+		"/icon-192.png",
+	])
 		expect(pwaRoute(path)).toBe("asset");
 });
 

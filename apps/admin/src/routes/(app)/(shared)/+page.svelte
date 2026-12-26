@@ -1,9 +1,10 @@
 <script lang="ts">
 	import { useIntlayer } from "svelte-intlayer";
+	import ActivityCalendar from "#lib/components/charts/activity-calendar.svelte";
 	import UsageChart from "#lib/components/charts/usage-chart.svelte";
 	import FinanceSummary from "#lib/components/dashboard/finance-summary.svelte";
-	import UsageSummary from "#lib/components/dashboard/usage-summary.svelte";
 	import UsageTable from "#lib/components/dashboard/usage-table.svelte";
+	import VisitorsSummary from "#lib/components/dashboard/visitors-summary.svelte";
 	import * as Card from "#lib/components/ui/card/index.js";
 	import { useFormat } from "#lib/i18n/use-format.js";
 	import { useLiveQuery } from "#lib/live/use-live-query.svelte.js";
@@ -17,15 +18,47 @@
 
 	const content = useIntlayer("dashboard");
 	const format = useFormat();
+
+	const activity = $derived(
+		new Map(
+			dashboard.activity.map((day) => [
+				day.day,
+				{ tokens: day.inputTokens + day.outputTokens, cost: day.costUsd },
+			]),
+		),
+	);
+	const sum = (values: (number | null)[]) =>
+		values.some((value) => value === null)
+			? null
+			: values.reduce<number>((a, b) => a + (b ?? 0), 0);
 </script>
 
 <h1 class="text-2xl font-semibold">{$content.title.value}</h1>
 
-<UsageSummary stats={dashboard.stats} />
+<div class="grid grid-cols-2 gap-3 xl:grid-cols-4">
+	{#if dashboard.finance}
+		<FinanceSummary finance={dashboard.finance} />
+	{/if}
+	<VisitorsSummary visitors={dashboard.stats.visitors} />
+</div>
 
-{#if dashboard.finance}
-	<FinanceSummary finance={dashboard.finance} />
-{/if}
+<Card.Root size="sm">
+	<Card.Header>
+		{@const total = $format.number(sum([...activity.values()].map((day) => day.tokens)))}
+		{@const spent = sum([...activity.values()].map((day) => day.cost))}
+		<Card.Title>{$content.activity({ total })}</Card.Title>
+		<Card.Description>{$content.spent({ total: $format.spend(unit).short(spent) })}</Card.Description>
+	</Card.Header>
+	<Card.Content>
+		<ActivityCalendar
+			days={[...activity].map(([day, { tokens }]) => ({ day, value: tokens }))}
+			describe={(day, value) => [
+				String($content.activityTokens({ tokens: $format.number(value) })),
+				String($content.spent({ total: $format.spend(unit).short(activity.get(day)?.cost ?? (activity.has(day) ? null : 0)) })),
+			]}
+		/>
+	</Card.Content>
+</Card.Root>
 
 <Card.Root>
 	<Card.Header><Card.Title>{$content.usageByDay.value}</Card.Title></Card.Header>

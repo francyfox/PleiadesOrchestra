@@ -38,7 +38,7 @@
 	/* Transparent: the page background (glows + photo) from docs-theme.css shows through. */
 	color: var(--fg);
 	font-family: var(--font-sans);
-	font-size: 16px;
+	font-size: 1rem;
 	-webkit-font-smoothing: antialiased;
 	min-height: calc(100dvh - var(--po-nav));
 }

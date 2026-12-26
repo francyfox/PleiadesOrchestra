@@ -283,7 +283,11 @@ export function widgetRoutes(deps: WidgetDeps) {
 					const rejected = rejectIfNotAllowedToUse(auth, body.threadId);
 					if (rejected) return rejected;
 
-					const release = directory.reserve(auth.channel);
+					const release = directory.reserve(
+						auth.channel,
+						auth.visitor.row.id,
+						auth.ipHash,
+					);
 					if (!release) return suspendedResponse(auth.origin);
 					const stream = reply.startReply(
 						auth.visitor.row,
@@ -389,7 +393,11 @@ export function widgetRoutes(deps: WidgetDeps) {
 						rejectIfForeignThread(auth, body.threadId);
 					if (rejected) return rejected;
 
-					const release = directory.reserve(auth.channel);
+					const release = directory.reserve(
+						auth.channel,
+						auth.visitor.row.id,
+						auth.ipHash,
+					);
 					if (!release) return suspendedResponse(auth.origin);
 					const stream = reply.resumeReply(
 						auth.visitor.row,

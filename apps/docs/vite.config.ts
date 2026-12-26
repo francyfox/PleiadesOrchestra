@@ -152,12 +152,12 @@ export default defineConfig(({ mode }) => ({
 			theme: defaultTheme({
 				github: "https://github.com/francyfox/PleiadesOrchestra",
 				// The theme shows it with the site title next to it (navbar, sidebar).
-				logo: "/logo.svg",
+				logo: "/favicon.svg",
 				// Uno colours compiled into the theme: token references, so packages/ui drives them.
 				// `light`/`dark` are the <meta name="theme-color"> values and must be literal (--background).
 				themeColor: {
-					light: "#ffffff",
-					dark: "#30281d",
+					light: "#f2f1f9",
+					dark: "#10112b",
 					primary: "var(--primary)",
 					// Light-mode text (active TOC link, hovers): --primary is 4.15:1 on white, the shade passes AA.
 					primaryDeep: "var(--primary-shade)",

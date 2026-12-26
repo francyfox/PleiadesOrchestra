@@ -8,13 +8,14 @@
 	import { useIntlayer } from "svelte-intlayer";
 	import type { McpParam, McpTool } from "#lib/api-types.js";
 	import DataTable from "#lib/components/data-table.svelte";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 
 	/** The functions of one site: name, what it does, and each parameter with its type and allowed values. */
 	let { tools }: { tools: McpTool[] } = $props();
 
 	const content = useIntlayer("mcp");
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, McpTool>();
 	const table = createTable({
 		features,
@@ -28,6 +29,7 @@
 				cell: (ctx) => ctx.getValue() ?? "—",
 			}),
 			helper.accessor("params", {
+				enableSorting: false,
 				header: () => $content.tools.columns.params.value,
 				cell: (ctx) => renderSnippet(paramsCell, ctx.getValue()),
 			}),

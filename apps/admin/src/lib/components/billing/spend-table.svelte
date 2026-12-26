@@ -8,6 +8,7 @@
 	import type { AccountBilling } from "#lib/api-types.js";
 	import DataTable from "#lib/components/data-table.svelte";
 	import { useFormat } from "#lib/i18n/use-format.js";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 
 	type Month = AccountBilling["spend"][number];
 
@@ -16,7 +17,7 @@
 	const content = useIntlayer("billing");
 	const format = useFormat();
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, Month>();
 	const table = createTable({
 		features,

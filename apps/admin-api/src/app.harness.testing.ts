@@ -65,6 +65,8 @@ export const CHANNEL = {
 	disabledAt: null,
 	createdAt: 1,
 	ownerId: null,
+	expiresAt: null,
+	spendLimits: [],
 };
 export const VISITOR = {
 	id: "u1",

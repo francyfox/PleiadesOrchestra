@@ -20,9 +20,34 @@ export const AccessMode = Type.Union([
 /** The intent sets (presets) a channel can use, from `@repo/intent-presets`; none picked = the site's own tools are the goals. */
 export const INTENT_SET_IDS = PRESET_IDS;
 
-/** Wire input of `POST /channels` (before the handler's slug/name check). */
+/** Staff only, on create and edit. */
+const ChannelLimits = {
+	/** Staff only. Unix ms after which the channel stops answering; `null` removes it. */
+	expiresAt: Type.Optional(
+		Type.Union([Type.Integer({ minimum: 0 }), Type.Null()]),
+	),
+	/** Staff only. Budgets of model spend in USD, the whole list; `[]` removes all. */
+	spendLimits: Type.Optional(
+		Type.Array(
+			Type.Object({
+				usd: Type.Number({ exclusiveMinimum: 0 }),
+				/** Window the limit restarts in (from 00:00 UTC); null = for all time. */
+				everyHours: Type.Union([
+					Type.Integer({ minimum: 1, maximum: 8784 }),
+					Type.Null(),
+				]),
+				/** Every visitor gets this budget of their own instead of the channel sharing it. */
+				perVisitor: Type.Optional(Type.Boolean()),
+			}),
+			{ maxItems: 10 },
+		),
+	),
+};
+
+/** Wire input of `POST /channels` (before the handler's name/slug check). */
 export const CreateChannelInput = Type.Object({
-	slug: Type.String(),
+	/** Left out = made from the name. */
+	slug: Type.Optional(Type.String()),
 	name: Type.String(),
 	accessMode: Type.Optional(AccessMode),
 	allowedOrigins: Type.Optional(
@@ -33,6 +58,7 @@ export const CreateChannelInput = Type.Object({
 	intentSets: Type.Optional(Type.Array(Type.String())),
 	/** Staff only: the account that will own the channel. A user's channel is always theirs. */
 	ownerId: Type.Optional(Type.String({ minLength: 1 })),
+	...ChannelLimits,
 });
 
 export const UpdateChannelInput = Type.Object({
@@ -46,12 +72,12 @@ export const UpdateChannelInput = Type.Object({
 	/** Delta splits a message of several tasks even without intent sets. */
 	severalTasks: Type.Optional(Type.Boolean()),
 	disabled: Type.Optional(Type.Boolean()),
+	...ChannelLimits,
 });
 
 /** The create dialog: the wire body with the rules the handler applies. */
 export const CreateChannelForm = Type.Object({
 	...CreateChannelInput.properties,
-	slug: Type.String({ pattern: SLUG_PATTERN }),
 	name: Type.String({ minLength: 1 }),
 	catalogLanguage: Type.Optional(Type.String({ pattern: LANGUAGE_PATTERN })),
 });
@@ -65,6 +91,8 @@ export const UpdateChannelForm = Type.Object({
 	catalogLanguage: CreateChannelForm.properties.catalogLanguage,
 	intentSets: UpdateChannelInput.properties.intentSets,
 	severalTasks: UpdateChannelInput.properties.severalTasks,
+	expiresAt: UpdateChannelInput.properties.expiresAt,
+	spendLimits: UpdateChannelInput.properties.spendLimits,
 });
 
 /** What the visitor meets: the bot's name, tone and limits. Empty string / list = not set. */

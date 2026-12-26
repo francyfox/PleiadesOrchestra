@@ -15,6 +15,7 @@
 	import IconButton from "#lib/components/icon-button.svelte";
 	import { MODEL_TYPE_ICONS } from "#lib/model-type-icons.js";
 	import { typeLabel } from "#lib/model-types.js";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 	import { useModelsEnhance } from "./use-models-enhance";
 
 	type Row = { provider: Provider; model: ProviderModel };
@@ -48,7 +49,7 @@
 		),
 	);
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, Row>();
 	const table = createTable({
 		features,
@@ -78,6 +79,7 @@
 				cell: (ctx) => ctx.getValue() ?? "—",
 			}),
 			helper.accessor((r) => r.model.extraBody, {
+				enableSorting: false,
 				id: "extra",
 				header: () => $content.models.columns.extra.value,
 				cell: (ctx) => renderSnippet(extraCell, ctx.getValue()),

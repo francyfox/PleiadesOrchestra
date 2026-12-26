@@ -25,7 +25,7 @@ export function dashboardRoutes({ auth, orchestrator, now }: RouteDeps) {
 					detail: {
 						summary: "Dashboard numbers",
 						description:
-							"Stats plus 30 days of usage by day, top-10 visitors, channels and models, with spend when model prices are known. A user gets numbers of their own channels only; staff may narrow with `ownerId`.",
+							"Stats plus a year of daily usage (`activity`) and 30 days of usage by day, top-10 visitors, channels and models, with spend when model prices are known. A user gets numbers of their own channels only; staff may narrow with `ownerId`.",
 					},
 				},
 			),

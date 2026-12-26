@@ -490,14 +490,18 @@ describe("channel standing after a webhook", () => {
 			},
 			1,
 		);
-		expect(directory.suspension(channel)?.reason).toBe("no_plan");
+		expect(directory.suspension({ ownerId: channel.ownerId })?.reason).toBe(
+			"no_plan",
+		);
 		await app.handle(
 			webhookRequest({
 				type: "subscription.active",
 				timestampSeconds: NOW_SECONDS,
 			}),
 		);
-		expect(directory.suspension(channel)?.reason).toBe("no_balance");
+		expect(directory.suspension({ ownerId: channel.ownerId })?.reason).toBe(
+			"no_balance",
+		);
 		await app.handle(
 			webhookRequest({
 				type: "order.paid",
@@ -506,7 +510,7 @@ describe("channel standing after a webhook", () => {
 				timestampSeconds: NOW_SECONDS,
 			}),
 		);
-		expect(directory.suspension(channel)).toBeNull();
+		expect(directory.suspension({ ownerId: channel.ownerId })).toBeNull();
 	});
 });
 
@@ -537,7 +541,8 @@ describe("the payment cycle", () => {
 			);
 			expect(response.status).toBe(200);
 		};
-		const reason = () => directory.suspension(channel)?.reason ?? "ok";
+		const reason = () =>
+			directory.suspension({ ownerId: channel.ownerId })?.reason ?? "ok";
 		const month = (n: number, overrides: Record<string, unknown> = {}) =>
 			orderData({
 				id: `ord_${n}`,
