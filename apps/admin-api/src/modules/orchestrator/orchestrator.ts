@@ -82,7 +82,7 @@ export class OrchestratorError extends Error {
 
 /** What the orchestrator's `POST /v1/admin/channels` takes: web channels only, every field explicit. */
 export interface NewChannel {
-	slug: string;
+	slug?: string;
 	name: string;
 	kind: "web";
 	accessMode: AccessMode;
@@ -93,6 +93,12 @@ export interface NewChannel {
 	intentSets?: string[];
 	/** Account that owns the channel; left out = staff-owned. */
 	ownerId?: string;
+	expiresAt?: number | null;
+	spendLimits?: {
+		usd: number;
+		everyHours: number | null;
+		perVisitor?: boolean;
+	}[];
 }
 
 export interface OrchestratorClientConfig {

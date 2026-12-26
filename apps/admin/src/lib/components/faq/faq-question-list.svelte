@@ -73,7 +73,7 @@
 	tabindex="0"
 	aria-label={label}
 	aria-activedescendant={selected ? `faq-option-${selected}` : undefined}
-	class="overflow-y-auto rounded-md border outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+	class="overflow-y-auto rounded-md border bg-card outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
 	style:height="{height}px"
 	onkeydown={onKeydown}
 >

@@ -11,6 +11,7 @@
 	import DataTable from "#lib/components/data-table.svelte";
 	import { Badge } from "#lib/components/ui/badge/index.js";
 	import { useFormat } from "#lib/i18n/use-format.js";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 	import { levelBadgeClass } from "../level-styles";
 
 	let { items }: { items: Subscription[] } = $props();
@@ -25,7 +26,7 @@
 		ended: "unknown",
 	} as const satisfies Record<PlanStatus, keyof typeof levelBadgeClass>;
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, Subscription>();
 	const table = createTable({
 		features,

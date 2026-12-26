@@ -95,11 +95,6 @@ const channelsContent = {
 				kk: "Арна — кез келген кіру нүктесі: сайт, Telegram, Discord, Slack, CLI және т.б. Telegram мен CLI оркестратор миграциясымен құрылады. Арналар жойылмайды — тек өшіріледі.",
 			}),
 			name: t({ ru: "Название", en: "Name", kk: "Атауы" }),
-			origins: t({
-				ru: "Разрешённые URL сайта (каждый с новой строки)",
-				en: "Allowed site URLs (each on a new line)",
-				kk: "Рұқсат етілген сайт URL-дары (әрқайсысы жаңа жолдан)",
-			}),
 		},
 		embed: {
 			action: t({
@@ -195,6 +190,112 @@ const channelsContent = {
 			en: "Catalog language",
 			kk: "Каталог тілі",
 		}),
+		sections: {
+			main: t({
+				ru: "Основное",
+				en: "Main",
+				kk: "Негізгі",
+			}),
+			behaviour: t({
+				ru: "Поведение",
+				en: "Behaviour",
+				kk: "Мінез-құлық",
+			}),
+			limits: t({
+				ru: "Лимиты",
+				en: "Limits",
+				kk: "Шектеулер",
+			}),
+		},
+		limits: {
+			expires: t({
+				ru: "Действует до",
+				en: "Valid until",
+				kk: "Дейін жарамды",
+			}),
+			expiresHint: t({
+				ru: "После этой даты ключ канала перестаёт отвечать. Пусто — без срока.",
+				en: "After this date the channel's key stops answering. Empty means no end date.",
+				kk: "Осы күннен кейін арна кілті жауап бермейді. Бос болса — мерзімсіз.",
+			}),
+			spend: t({
+				ru: "Лимиты расходов на модели",
+				en: "Model spend limits",
+				kk: "Модель шығындарының шектері",
+			}),
+			hint: t({
+				ru: "Сколько канал может потратить на модели. «Навсегда» — один бюджет на всё время; «каждые N часов/дней» — обнуляется по периодам, считая с 00:00 UTC. Исчерпан лимит канала — канал не отвечает; исчерпан лимит посетителя — не отвечает только ему. Анонимный посетитель, стёрший данные сайта, считается новым, поэтому держите и общий лимит. Изменённый лимит считается заново. Модели без известной цены не учитываются.",
+				en: "How much the channel may spend on models. “All time” is one budget; “every N hours/days” restarts each period, counted from 00:00 UTC. A used-up channel limit stops the channel; a used-up visitor limit stops only that visitor. An anonymous visitor who clears the site's data counts as new, so keep a channel limit too. A changed limit starts counting again. Models with no known price are not counted.",
+				kk: "Арна модельдерге қанша жұмсай алады. «Барлық уақытқа» — бір бюджет; «әр N сағат/күн» — әр кезеңде, 00:00 UTC-тен бастап жаңарады. Арна шегі біткенде арна жауап бермейді; келуші шегі біткенде тек соған жауап бермейді. Сайт деректерін өшірген аноним келуші жаңа болып саналады, сондықтан арна шегін де қойыңыз. Өзгертілген шек қайта саналады. Бағасы белгісіз модельдер есептелмейді.",
+			}),
+			add: t({
+				ru: "Добавить лимит",
+				en: "Add limit",
+				kk: "Шек қосу",
+			}),
+			remove: t({
+				ru: "Удалить лимит",
+				en: "Remove limit",
+				kk: "Шекті жою",
+			}),
+			amount: t({
+				ru: "Сумма, USD",
+				en: "Amount, USD",
+				kk: "Сома, USD",
+			}),
+			period: t({
+				ru: "Период",
+				en: "Period",
+				kk: "Кезең",
+			}),
+			every: t({
+				ru: "Длина периода",
+				en: "Period length",
+				kk: "Кезең ұзақтығы",
+			}),
+			who: t({
+				ru: "На кого действует",
+				en: "Applies to",
+				kk: "Кімге қолданылады",
+			}),
+			wholeChannel: t({
+				ru: "на весь канал",
+				en: "whole channel",
+				kk: "бүкіл арнаға",
+			}),
+			perVisitor: t({
+				ru: "на посетителя",
+				en: "per visitor",
+				kk: "әр келушіге",
+			}),
+			forever: t({
+				ru: "навсегда",
+				en: "all time",
+				kk: "барлық уақытқа",
+			}),
+			everyHours: t({
+				ru: "каждые, часов",
+				en: "every, hours",
+				kk: "әр, сағат",
+			}),
+			everyDays: t({
+				ru: "каждые, дней",
+				en: "every, days",
+				kk: "әр, күн",
+			}),
+			invalid: t({
+				ru: "Сумма должна быть больше нуля, период — целое число",
+				en: "The amount must be above zero, the period a whole number",
+				kk: "Сома нөлден үлкен, кезең бүтін сан болуы керек",
+			}),
+			spent: insert(
+				t({
+					ru: "Израсходовано: {{spent}}",
+					en: "Spent: {{spent}}",
+					kk: "Жұмсалды: {{spent}}",
+				}),
+			),
+		},
 		catalogLanguageHint: t({
 			ru: "Код языка, на котором на сайте написаны названия товаров (en, ru, kk…). Поисковый запрос уходит в тул сайта именно на нём, что бы ни написал покупатель.",
 			en: "Language code of the product names on the site (en, ru, kk…). The search query reaches the site's tool in exactly that language, whatever the shopper typed.",
@@ -323,9 +424,9 @@ const channelsContent = {
 				kk: "Тіл — екі әріптен тұратын код (en, ru, kk) немесе аймақпен (pt-BR), атауы емес",
 			}),
 			invalid_channel: t({
-				ru: "Slug — строчные латинские буквы, цифры и дефис; имя обязательно",
-				en: "Slug: lowercase latin letters, digits and dashes; name is required",
-				kk: "Slug — кіші латын әріптері, цифрлар және дефис; атауы міндетті",
+				ru: "Название обязательно",
+				en: "Name is required",
+				kk: "Атауы міндетті",
 			}),
 		},
 	},

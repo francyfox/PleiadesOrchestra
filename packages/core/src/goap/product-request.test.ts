@@ -61,6 +61,13 @@ describe("extractProductRequest (from the English translation, no model)", () =>
 		expect(
 			extractProductRequest("add coral one piece to favorites", "x")?.query,
 		).toBe("coral one piece");
+		expect(
+			extractProductRequest("add float kickboard to favorites", "x")?.query,
+		).toBe("float kickboard");
+		expect(namesNoProduct({ userMessageEn: "add to favorites" })).toBe(true);
+		expect(
+			extractProductRequest("add to favorites float kickboard", "x")?.query,
+		).toBe("float kickboard");
 	});
 
 	const cases: [string, { query: string; quantity: number }][] = [

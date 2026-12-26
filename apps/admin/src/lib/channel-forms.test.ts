@@ -13,11 +13,10 @@ const form = (fields: Record<string, string>) => {
 	return data;
 };
 
-test("create: origins typed as text become a list, slug and name are required", () => {
+test("create: origins typed as text become a list, the name is required", () => {
 	const ok = parseForm(
 		CreateChannelForm,
 		form({
-			slug: "shop",
 			name: "Shop",
 			accessMode: "open",
 			allowedOrigins: "https://a.com, https://b.com\nhttps://c.com",
@@ -28,7 +27,6 @@ test("create: origins typed as text become a list, slug and name are required", 
 	expect(ok).toEqual({
 		ok: true,
 		body: {
-			slug: "shop",
 			name: "Shop",
 			accessMode: "open",
 			allowedOrigins: ["https://a.com", "https://b.com", "https://c.com"],
@@ -37,11 +35,11 @@ test("create: origins typed as text become a list, slug and name are required", 
 	});
 	const bad = parseForm(
 		CreateChannelForm,
-		form({ slug: "", name: " ", allowedOrigins: "" }),
+		form({ name: " ", allowedOrigins: "" }),
 		channelOverrides,
 	);
 	expect(bad.ok).toBe(false);
-	if (!bad.ok) expect(Object.keys(bad.errors).sort()).toEqual(["name", "slug"]);
+	if (!bad.ok) expect(Object.keys(bad.errors).sort()).toEqual(["name"]);
 });
 
 test("origins must be site URLs (scheme, host, optional port), not paths or bare domains", () => {
@@ -137,4 +135,55 @@ test("several tasks: the switch on the form sends true or false, a form without 
 		severalTasks: false,
 	});
 	expect(bodyOf({})).not.toHaveProperty("severalTasks");
+});
+
+test("edit: limit rows become a list, days are hours, a form without the fields sends none", () => {
+	const limits = (fields: [string, string][]) => {
+		const data = form({ id: "c1" });
+		for (const [name, value] of fields) data.append(name, value);
+		const parsed = parseForm(UpdateChannelForm, data, channelOverrides);
+		return parsed.ok ? parsed.body : null;
+	};
+	const row = (
+		usd: string,
+		unit: string,
+		every: string,
+	): [string, string][] => [
+		["limitUsd", usd],
+		["limitUnit", unit],
+		["limitEvery", every],
+	];
+	expect(
+		limits([
+			["limitsShown", "1"],
+			["expiresOn", "2027-01-31"],
+			...row("5", "forever", "1"),
+			...row("0.5", "hours", "2"),
+			...row("10", "days", "7"),
+		]),
+	).toEqual({
+		id: "c1",
+		expiresAt: new Date(2027, 0, 31, 23, 59, 59).getTime(),
+		spendLimits: [
+			{ usd: 5, everyHours: null },
+			{ usd: 0.5, everyHours: 2 },
+			{ usd: 10, everyHours: 168 },
+		],
+	});
+	expect(
+		limits([
+			["limitsShown", "1"],
+			...row("1", "forever", "1"),
+			["limitPer", "visitor"],
+		]),
+	).toMatchObject({
+		spendLimits: [{ usd: 1, everyHours: null, perVisitor: true }],
+	});
+	expect(limits([["limitsShown", "1"]])).toEqual({
+		id: "c1",
+		expiresAt: null,
+		spendLimits: [],
+	});
+	expect(limits([["limitsShown", "1"], ...row("", "forever", "1")])).toBeNull();
+	expect(limits([])).toEqual({ id: "c1" });
 });

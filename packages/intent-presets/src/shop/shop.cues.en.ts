@@ -90,6 +90,7 @@ export const en: LanguageCues = {
 			"entire",
 			"whole",
 			"(?:clear|empty)(?:\\s+out)?\\s+(?:my|the|this|your)",
+			"(?:clear|empty)(?:\\s+out)?\\s+(?:cart|basket)",
 		),
 	],
 };

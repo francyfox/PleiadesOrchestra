@@ -98,6 +98,9 @@ const LAST_ITEM_WORDS = 4;
 const BARE_SIDE_WORDS = 2;
 const COUNTED_SIDE_WORDS = 6;
 
+const ATTRIBUTE_SEGMENT =
+	/^(?:in\s+)?(?:size|colou?r)\b|^(?:в\s+)?(?:размер|цвет)/iu;
+
 const wordsOf = (text: string) => text.split(/\s+/).filter(Boolean);
 
 function isFixedPair(left: string, right: string): boolean {
@@ -120,10 +123,21 @@ export function splitProductList(
 	and: string,
 	startsWithCount: (phrase: string) => boolean,
 ): string[] {
-	const segments = text
-		.split(LIST_COMMA)
-		.map((segment) => segment.trim())
-		.filter(Boolean);
+	// «a swimsuit, size XL, black» is one thing: a size or colour, and the single
+	// words after it, belong to what was named before.
+	// shortcut: an item of one word after a size is glued too; use the site's option values when that happens.
+	const segments: string[] = [];
+	let describing = false;
+	for (const raw of text.split(LIST_COMMA)) {
+		const segment = raw.trim();
+		if (!segment) continue;
+		describing =
+			segments.length > 0 &&
+			(ATTRIBUTE_SEGMENT.test(segment) ||
+				(describing && wordsOf(segment).length === 1));
+		if (describing) segments[segments.length - 1] += ` ${segment}`;
+		else segments.push(segment);
+	}
 	const joiner = new RegExp(`\\s+${and}\\s+`, "iu");
 	const phrases: string[] = [];
 	segments.forEach((segment, index) => {
@@ -184,10 +198,10 @@ const LEADING =
 	/^(?:please\s+)?(?:(?:can|could)\s+you\s+)?(?:(?:i\s*)?(?:want|need|would\s+like|'d\s+like)(?:\s+to\s+(?:buy|order|get|have))?|(?:buy|add|order|put|get|find|search(?:\s+for)?|look(?:\s+for)?|show|give|take|bring|throw|purchase|toss|drop)(?:\s+(?:me|down|in|on|up|out))?|let'?s\s+(?:buy|get))\b/i;
 /** Where it goes, and the courtesies after it. */
 const TRAILING =
-	/\s*(?:\b(?:to|in|into|from|on)\s+(?:the|my|your)?\s*(?:cart|basket|bag|list|order)\b|\bplease\b|\bfor\s+me\b|\bthanks?\b)\s*$/i;
+	/\s*(?:\b(?:to|in|into|from|on)\s+(?:the|my|your)?\s*(?:cart|basket|bag|list|order|favou?rites?|wish\s*list)\b|\bplease\b|\bfor\s+me\b|\bthanks?\b)\s*$/i;
 /** The same place said before the product: «add to my cart: A, B»; the translator renders «положи в корзину X» as «put it in basket X». */
 const PLACE_FIRST =
-	/^(?:(?:it|them)\s+)?(?:to|in|into|on)\s+(?:the|my|your)?\s*(?:cart|basket|bag|list|order)\b\s*:?\s*/i;
+	/^(?:(?:it|them)\s+)?(?:to|in|into|on)\s+(?:the|my|your)?\s*(?:cart|basket|bag|list|order|favou?rites?|wish\s*list)\b\s*:?\s*/i;
 const DETERMINERS = /^(?:the|a|an|some|any|my|more|another|few|several)\s+/i;
 const CONTAINERS =
 	/^(?:bottles?|loaves|loaf|packs?|packages?|pieces?|cans?|cartons?|boxes|box|bags?|jars?|kg|kilos?|kilograms?|pounds?|lbs?|liters?|litres?|bunch(?:es)?|dozen)\s+of\s+/i;
@@ -201,6 +215,33 @@ const CONTAINERS =
  * one (no translator) that call is still used. Weak spots are the
  * translator's own: a product it renders wrongly stays wrong.
  */
+/** A price limit or a superlative is for the filters and the order of results, not a keyword. */
+const PRICE =
+	/\s*(?<![\p{L}])(?:cheaper than|less than|more than|under|below|over|up to|at most|дешевле|дороже|до)\s+[$€£]?\s*\d+(?:[.,]\d+)?(?:\s*(?:dollars?|usd|euros?|долл\p{L}*|руб\p{L}*|евро|\$))?/giu;
+const SUPERLATIVE =
+	/\s*\b(?:the\s+)?(?:cheapest|most expensive|least expensive|priciest)\b/gi;
+/** What is left of «the most expensive product» once the superlative is gone. */
+const ANY_THING = /^(?:\s*\b(?:a|an|the|product|item|thing|one)\b)*\s*$/i;
+
+/**
+ * The keywords without what the tool has its own parameters for: a price limit
+ * («wetsuits under 150») or an order («cheapest mask»). A site without them keeps the words.
+ */
+export function withoutFilterWords(
+	query: string,
+	parameters: readonly string[],
+): string {
+	let text = query;
+	if (parameters.some((name) => /price/i.test(name))) {
+		text = text.replace(PRICE, "");
+	}
+	if (parameters.some((name) => /sort|order/i.test(name))) {
+		const ranked = text.replace(SUPERLATIVE, "");
+		if (ranked !== text) text = ANY_THING.test(ranked) ? "" : ranked;
+	}
+	return text.trim();
+}
+
 export function extractProductRequest(
 	english: string,
 	userMessage: string,
@@ -296,7 +337,8 @@ const RU_NUMBERS: Record<string, number> = {
 };
 const RU_LEADING =
 	/^(?:пожалуйста,?\s+)?(?:(?:мне|нам)\s+)?(?:нуж\p{L}*|надо|хочу(?:\s+купить)?|хотел(?:а)?\s+бы(?:\s+купить)?|купи(?:ть|те)?|куплю|закажи(?:те)?|заказать|добавь(?:те)?|положи(?:те)?|закинь|бери(?:те)?|найди(?:те)?|найти|поищи(?:те)?|ищи|покажи(?:те)?)(?:\s+мне)?(?![\p{L}])/iu;
-const RU_WHERE = /(?:^|\s)в\s+(?:мою\s+)?(?:корзину|корзинку)(?=\s|,|$)/giu;
+const RU_WHERE =
+	/(?:^|\s)в\s+(?:мою\s+)?(?:корзину|корзинку|избранное)(?=\s|,|$)/giu;
 // (JS `\b` is ASCII-only, so Cyrillic word edges are spelled out.)
 const RU_POLITE = /[\s,]*(?<![\p{L}])(?:пожалуйста|спасибо)(?![\p{L}])\s*$/iu;
 const RU_CONTAINERS =
@@ -406,12 +448,12 @@ export function isSimpleRequest(english: string): boolean {
  * named; a message that names any other word is searched for as before.
  */
 const FILLER_EN = new Set(
-	"now then and so ok okay well also just please thanks thank you can could would will want need like to buy get add order take purchase them it this that those these one ones some more me the a an".split(
+	"now then and so ok okay well also just please thanks thank you can could would will want need like to buy get add order take purchase them it this that those these one ones some more me the a an save favorite favorites favourites wishlist place checkout check out pay my cart basket".split(
 		" ",
 	),
 );
 const FILLER_RU = new Set(
-	"а и ну так теперь тогда давай ладно хорошо также ещё еще пожалуйста спасибо мне нам хочу хотим нужно надо можешь можете купи купить купите куплю возьми взять закажи заказать добавь добавить положи их его её ее это эти этот те тот то же".split(
+	"а и ну так теперь тогда давай ладно хорошо также ещё еще пожалуйста спасибо мне нам хочу хотим нужно надо можешь можете купи купить купите куплю возьми взять закажи заказать добавь добавить положи их его её ее это эти этот те тот то же в сохрани сохранить избранное вишлист оформи оформить заказ оплати оплатить корзину корзине".split(
 		" ",
 	),
 );

@@ -9,6 +9,7 @@
 	import DataTable from "#lib/components/data-table.svelte";
 	import { useFormat } from "#lib/i18n/use-format.js";
 	import { orderCredit } from "#lib/order-credit.js";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 
 	type Order = AccountBilling["orders"][number];
 
@@ -17,7 +18,7 @@
 	const content = useIntlayer("billing");
 	const format = useFormat();
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, Order>();
 	const table = createTable({
 		features,

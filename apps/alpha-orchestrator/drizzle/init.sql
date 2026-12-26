@@ -30,7 +30,7 @@ CREATE TABLE `channels` (
 	`allowed_origins` text DEFAULT '[]' NOT NULL,
 	`disabled_at` integer,
 	`created_at` integer NOT NULL
-, `catalog_language` text DEFAULT 'en' NOT NULL, `owner_id` text, `intent_sets` text DEFAULT '["shop"]' NOT NULL, `several_tasks` integer DEFAULT false NOT NULL);
+, `catalog_language` text DEFAULT 'en' NOT NULL, `owner_id` text, `intent_sets` text DEFAULT '["shop"]' NOT NULL, `several_tasks` integer DEFAULT false NOT NULL, `expires_at` integer, `spend_limits` text DEFAULT '[]' NOT NULL);
 CREATE UNIQUE INDEX `channels_slug_unique` ON `channels` (`slug`);
 CREATE UNIQUE INDEX `channels_publishable_key_unique` ON `channels` (`publishable_key`);
 CREATE TABLE `llm_calls` (
@@ -48,7 +48,7 @@ CREATE TABLE `llm_calls` (
 	`output_tokens` integer,
 	`latency_ms` integer NOT NULL,
 	`ok` integer NOT NULL,
-	`error` text, `confidence` real, `choices` text, `prompt` text, `response` text, `attempts` integer, `failed_statuses` text, `cache_read_tokens` integer,
+	`error` text, `confidence` real, `choices` text, `prompt` text, `response` text, `attempts` integer, `failed_statuses` text, `cache_read_tokens` integer, `cost_nano` integer DEFAULT 0 NOT NULL, `ip_hash` text,
 	FOREIGN KEY ("visitor_id") REFERENCES "visitors"(`id`) ON UPDATE no action ON DELETE set null,
 	FOREIGN KEY (`channel_id`) REFERENCES `channels`(`id`) ON UPDATE no action ON DELETE set null,
 	FOREIGN KEY (`thread_id`) REFERENCES `threads`(`id`) ON UPDATE no action ON DELETE set null,
@@ -299,6 +299,8 @@ INSERT INTO "__drizzle_migrations" ("id", "hash", "created_at") VALUES (NULL, '3
 INSERT INTO "__drizzle_migrations" ("id", "hash", "created_at") VALUES (NULL, '3d0f6296a83685c61f1bffc7fb3939b6ee31f34c7131ba56b8011de8af6993d4', 1794047753493);
 INSERT INTO "__drizzle_migrations" ("id", "hash", "created_at") VALUES (NULL, '61fe9d1d77761fdb14e7aac4ca4edbd23d391c4a66bf9263d03c992ff916ca75', 1796466691031);
 INSERT INTO "__drizzle_migrations" ("id", "hash", "created_at") VALUES (NULL, '28286c18381aef8b57af9040319a672b82ed54f821389d1b42fc89b029146096', 1796618340786);
-INSERT INTO "channels" ("id", "slug", "kind", "name", "access_mode", "publishable_key", "secret_key_hash", "allowed_origins", "disabled_at", "created_at", "catalog_language", "owner_id", "intent_sets", "several_tasks") VALUES ('ch_telegram', 'telegram', 'telegram', 'Telegram', 'whitelist', NULL, NULL, '[]', NULL, CAST(strftime('%s', 'now') AS INTEGER) * 1000, 'en', NULL, '["shop"]', 0);
-INSERT INTO "channels" ("id", "slug", "kind", "name", "access_mode", "publishable_key", "secret_key_hash", "allowed_origins", "disabled_at", "created_at", "catalog_language", "owner_id", "intent_sets", "several_tasks") VALUES ('ch_cli', 'cli', 'cli', 'CLI', 'open', NULL, NULL, '[]', NULL, CAST(strftime('%s', 'now') AS INTEGER) * 1000, 'en', NULL, '["shop"]', 0);
+INSERT INTO "__drizzle_migrations" ("id", "hash", "created_at") VALUES (NULL, '2e484b6ea645de6205acbecce2c5e35ceacbb96001502002f4065fbe8278fc84', 1798289065101);
+INSERT INTO "__drizzle_migrations" ("id", "hash", "created_at") VALUES (NULL, '84aef12115533ff2499b555e36b37b42c2ef0fb0444712432dd70e38afa95274', 1798296390062);
+INSERT INTO "channels" ("id", "slug", "kind", "name", "access_mode", "publishable_key", "secret_key_hash", "allowed_origins", "disabled_at", "created_at", "catalog_language", "owner_id", "intent_sets", "several_tasks", "expires_at", "spend_limits") VALUES ('ch_telegram', 'telegram', 'telegram', 'Telegram', 'whitelist', NULL, NULL, '[]', NULL, CAST(strftime('%s', 'now') AS INTEGER) * 1000, 'en', NULL, '["shop"]', 0, NULL, '[]');
+INSERT INTO "channels" ("id", "slug", "kind", "name", "access_mode", "publishable_key", "secret_key_hash", "allowed_origins", "disabled_at", "created_at", "catalog_language", "owner_id", "intent_sets", "several_tasks", "expires_at", "spend_limits") VALUES ('ch_cli', 'cli', 'cli', 'CLI', 'open', NULL, NULL, '[]', NULL, CAST(strftime('%s', 'now') AS INTEGER) * 1000, 'en', NULL, '["shop"]', 0, NULL, '[]');
 COMMIT;

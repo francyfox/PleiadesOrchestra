@@ -8,6 +8,7 @@
 		type TableFeatures,
 	} from "@tanstack/svelte-table";
 	import { useIntlayer } from "svelte-intlayer";
+	import SortHeader from "#lib/components/sort-header.svelte";
 	import { Button } from "#lib/components/ui/button/index.js";
 	import * as UiTable from "#lib/components/ui/table/index.js";
 	import { useFormat } from "#lib/i18n/use-format.js";
@@ -18,6 +19,7 @@
 		pageSlice,
 		type ServerPagination,
 	} from "#lib/pagination.js";
+	import type { SortableHeader } from "#lib/table-sorting.js";
 	import { titleWhenCut } from "#lib/title-when-cut.js";
 
 	/**
@@ -64,6 +66,21 @@
 	const paged = $derived(total > size);
 
 	const labels = $derived($common.pagination);
+
+	// Server-sorted and server-paged tables draw their own headers (or have no
+	// sorting): ordering one page of theirs would mislead.
+	const sortable = (column: unknown) =>
+		!server &&
+		!(table.options as { manualSorting?: boolean }).manualSorting &&
+		(column as SortableHeader["column"]).getCanSort?.()
+			? (column as SortableHeader["column"])
+			: undefined;
+
+	/** The row's buttons stay on screen when the table is wider than the page. */
+	const pinned = (columnId: string) =>
+		columnId === "actions"
+			? "sticky right-0 bg-card shadow-[-1px_0_0_var(--border)]"
+			: undefined;
 </script>
 
 <div class="overflow-hidden rounded-md border">
@@ -72,8 +89,17 @@
 			{#each table.getHeaderGroups() as group (group.id)}
 				<UiTable.Row>
 					{#each group.headers as header (header.id)}
-						<UiTable.Head colspan={header.colSpan} class={[columnClass?.(header.column.id) && "truncate", columnClass?.(header.column.id)]} onmouseover={titleWhenCut}>
-							{#if !header.isPlaceholder}<FlexRender {header} />{/if}
+						<UiTable.Head colspan={header.colSpan} class={[columnClass?.(header.column.id) && "truncate", columnClass?.(header.column.id), pinned(header.column.id)]} onmouseover={titleWhenCut}>
+							{@const column = sortable(header.column)}
+							{#if column}
+								<SortHeader
+									label={String((header.column.columnDef.header as (context: unknown) => unknown)(header.getContext()))}
+									sorted={column.getIsSorted()}
+									onToggle={column.getToggleSortingHandler()}
+								/>
+							{:else if !header.isPlaceholder}
+								<FlexRender {header} />
+							{/if}
 						</UiTable.Head>
 					{/each}
 				</UiTable.Row>
@@ -96,7 +122,7 @@
 						: undefined}
 				>
 					{#each row.getAllCells() as cell (cell.id)}
-						<UiTable.Cell class={[wrap ? "align-top whitespace-normal" : "max-w-lg truncate", columnClass?.(cell.column.id)]} onmouseover={titleWhenCut}><FlexRender {cell} /></UiTable.Cell>
+						<UiTable.Cell class={[wrap ? "align-top whitespace-normal" : "max-w-lg truncate", columnClass?.(cell.column.id), pinned(cell.column.id)]} onmouseover={titleWhenCut}><FlexRender {cell} /></UiTable.Cell>
 					{/each}
 				</UiTable.Row>
 			{:else}

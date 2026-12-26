@@ -4,20 +4,20 @@ const dashboardContent = {
 	key: "dashboard",
 	content: {
 		title: t({ ru: "Дашборд", en: "Dashboard", kk: "Бақылау тақтасы" }),
-		periods: {
-			today: t({ ru: "Сегодня", en: "Today", kk: "Бүгін" }),
-			last7d: t({ ru: "7 дней", en: "7 days", kk: "7 күн" }),
-			last30d: t({ ru: "30 дней", en: "30 days", kk: "30 күн" }),
-		},
-		tokensFor: t({
-			ru: insert("Токены — {{period}}"),
-			en: insert("Tokens — {{period}}"),
-			kk: insert("Токендер — {{period}}"),
+		activity: t({
+			ru: insert("Токенов за год: {{total}}"),
+			en: insert("{{total}} tokens in the last year"),
+			kk: insert("Бір жылдағы токендер: {{total}}"),
 		}),
-		callsSummary: t({
-			ru: insert("{{calls}} вызовов, без usage — {{share}}"),
-			en: insert("{{calls}} calls, {{share}} without usage"),
-			kk: insert("{{calls}} шақыру, usage жоқ — {{share}}"),
+		activityTokens: t({
+			ru: insert("Токенов: {{tokens}}"),
+			en: insert("Tokens: {{tokens}}"),
+			kk: insert("Токендер: {{tokens}}"),
+		}),
+		spent: t({
+			ru: insert("Расход: {{total}}"),
+			en: insert("Spend: {{total}}"),
+			kk: insert("Шығын: {{total}}"),
 		}),
 		visitors: t({ ru: "Посетители", en: "Visitors", kk: "Келушілер" }),
 		pendingLink: t({
@@ -25,10 +25,15 @@ const dashboardContent = {
 			en: insert("awaiting whitelist: {{count}}"),
 			kk: insert("ақ тізімді күтуде: {{count}}"),
 		}),
-		visitorsSummary: t({
-			ru: insert("заблокировано: {{blocked}} · анонимных: {{anonymous}}"),
-			en: insert("blocked: {{blocked}} · anonymous: {{anonymous}}"),
-			kk: insert("бұғатталған: {{blocked}} · анонимді: {{anonymous}}"),
+		blocked: t({
+			ru: insert("заблокировано: {{count}}"),
+			en: insert("blocked: {{count}}"),
+			kk: insert("бұғатталған: {{count}}"),
+		}),
+		anonymous: t({
+			ru: insert("анонимных: {{count}}"),
+			en: insert("anonymous: {{count}}"),
+			kk: insert("анонимді: {{count}}"),
 		}),
 		usageByDay: t({
 			ru: "Расход токенов по дням (30 дней)",

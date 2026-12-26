@@ -28,12 +28,12 @@
 	]);
 </script>
 
-<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-	{#each tiles as tile (tile.label)}
-		<Card.Root class="min-w-0">
+<!-- Tiles of the dashboard's grid, no box of their own. -->
+{#each tiles as tile (tile.label)}
+		<Card.Root size="sm" class="min-w-0">
 			<Card.Header class="min-w-0">
 				<Card.Description>{tile.label}</Card.Description>
-				<Card.Title class={["min-w-0 text-2xl", tile.value !== null && tile.value < 0 && "text-destructive"]}>
+				<Card.Title class={["min-w-0 text-xl", tile.value !== null && tile.value < 0 && "text-destructive"]}>
 					{#if tile.value === null}
 						{$format.usd(tile.value)}
 					{:else}
@@ -42,6 +42,5 @@
 				</Card.Title>
 			</Card.Header>
 		</Card.Root>
-	{/each}
-</div>
-<p class="text-xs text-muted-foreground">{$content.finance.note({ orders: finance.ordersCount })}</p>
+{/each}
+<p class="col-span-full text-xs text-muted-foreground">{$content.finance.note({ orders: finance.ordersCount })}</p>

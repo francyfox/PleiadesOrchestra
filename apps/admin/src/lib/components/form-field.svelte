@@ -4,6 +4,7 @@
 	import type { FullAutoFill, HTMLInputTypeAttribute } from "svelte/elements";
 	import { useIntlayer } from "svelte-intlayer";
 	import { FieldError } from "#lib/components/ui/field-error/index.js";
+	import { HelpTip } from "#lib/components/ui/help-tip/index.js";
 	import { Input } from "#lib/components/ui/input/index.js";
 	import { Label } from "#lib/components/ui/label/index.js";
 
@@ -25,6 +26,7 @@
 		min,
 		step,
 		error,
+		help,
 	}: {
 		id: string;
 		label: string;
@@ -39,6 +41,8 @@
 		step?: number | "any";
 		/** Localized message under the input (see `useFieldErrorText`); also marks the input invalid. */
 		error?: string;
+		/** Explanation behind a "?" beside the label. */
+		help?: string;
 	} = $props();
 
 	const common = useIntlayer("common");
@@ -48,7 +52,10 @@
 </script>
 
 <div class="grid gap-2">
-	<Label for={id} {required}>{label}</Label>
+	<div class="flex items-center gap-1.5">
+		<Label for={id} {required}>{label}</Label>
+		{#if help}<HelpTip text={help} />{/if}
+	</div>
 	{#if secret}
 		<div class="relative">
 			<Input {id} {name} type={shown ? "text" : "password"} {value} {placeholder} {autocomplete} {required} {minlength} {min} {step} aria-invalid={!!error} aria-describedby={error ? `${id}-error` : undefined} class="pr-9" />

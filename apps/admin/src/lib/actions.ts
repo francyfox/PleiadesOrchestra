@@ -330,6 +330,28 @@ export const channelOverrides: FieldOverrides = {
 			: undefined,
 	severalTasks: (form) =>
 		form.has("severalTasksShown") ? form.has("severalTasks") : undefined,
+	// Staff-only fields, behind their own marker; emptied means "no limit".
+	expiresAt: (form) => {
+		if (!form.has("limitsShown")) return undefined;
+		const day = text(form, "expiresOn");
+		// The whole chosen day, in the staff member's time zone.
+		return day ? new Date(`${day}T23:59:59`).getTime() : null;
+	},
+	// One row of the limits editor = one value in each of the four lists.
+	spendLimits: (form) => {
+		if (!form.has("limitsShown")) return undefined;
+		const units = form.getAll("limitUnit");
+		const every = form.getAll("limitEvery");
+		const per = form.getAll("limitPer");
+		return form.getAll("limitUsd").map((usd, i) => ({
+			usd: Number(usd),
+			everyHours:
+				units[i] === "forever"
+					? null
+					: Number(every[i]) * (units[i] === "days" ? 24 : 1),
+			...(per[i] === "visitor" && { perVisitor: true }),
+		}));
+	},
 };
 
 /** UI vs wire: an empty persona field is a real value ("not set"), not a missing one; topics are a text, one per line. */

@@ -93,8 +93,8 @@ function jsonItems(text: string): ListItem[] | undefined {
 				...(typeof entry.key === "string" && entry.key
 					? { ref: entry.key }
 					: {}),
-				...(typeof entry.key === "string" && entry.key
-					? { ref: entry.key }
+				...(record(entry.variation)
+					? { variant: Object.values(entry.variation).map(String) }
 					: {}),
 				quantity:
 					Number.isInteger(entry.quantity) && (entry.quantity as number) > 0
@@ -275,15 +275,37 @@ export const namedItem = (state: WorldState): string =>
  * means: the one the visitor named, else the only one there is. Several with
  * nothing named is not guessed (`[]`: the reply asks which).
  */
-export function pickListed(items: ListItem[], named: string): ListItem[] {
-	if (!named) return items.length === 1 ? items : [];
-	const said = named.toLowerCase();
-	return items
-		.filter((item) => {
-			const name = item.name.toLowerCase();
-			return name.includes(said) || said.includes(name);
-		})
-		.slice(0, 1);
+export function pickListed(
+	items: ListItem[],
+	named: string,
+	/** The visitor's words and the attribute values they stated: which variation is meant. */
+	said?: { text: string; stated: string[] },
+): ListItem[] {
+	const wanted = named.toLowerCase();
+	const matches = wanted
+		? items.filter((item) => {
+				const name = item.name.toLowerCase();
+				return name.includes(wanted) || wanted.includes(name);
+			})
+		: items.length === 1
+			? items
+			: [];
+	if (!said) return matches.slice(0, 1);
+	const words = [said.text, ...said.stated].join(" ").toLowerCase();
+	const mentioned = (item: ListItem) =>
+		(item.variant ?? []).filter((value) =>
+			` ${words.replace(/[^\p{L}\p{N}-]+/gu, " ")} `.includes(
+				` ${value.toLowerCase()} `,
+			),
+		).length;
+	const best = Math.max(0, ...matches.map(mentioned));
+	if (best > 0) return matches.filter((i) => mentioned(i) === best).slice(0, 1);
+	// Nothing of a variation was named: only one choice is safe. A stated value
+	// no listed variation has («red», with only black ones) is not this item.
+	const varied = matches.filter((item) => item.variant?.length);
+	if (varied.length > 0 && (said.stated.length > 0 || varied.length > 1))
+		return [];
+	return matches.slice(0, 1);
 }
 
 const singular = (word: string) => word.replace(/s$/, "");
@@ -349,19 +371,23 @@ export function bindListScope(
 ): GoapAction[] {
 	if (state[SCOPE_ALL] !== true && state.messageIntent !== "removeFromCart")
 		return actions;
+	// One thing to remove: a tool that needs no item (clear_cart) would take everything.
+	const oneOnly =
+		state[SCOPE_ALL] !== true && actions.some((a) => a.scopedPreconditions);
+	const usable = oneOnly
+		? actions.filter((a) => a.effects.inCart !== false || a.scopedPreconditions)
+		: actions;
 	const readsFirst = state[SCOPE_ALL] === true || !namedItem(state);
-	const readers = actions.filter(
-		(action) => action.effects[LIST_READ] === true,
-	);
-	const removers = actions.filter(
+	const readers = usable.filter((action) => action.effects[LIST_READ] === true);
+	const removers = usable.filter(
 		(action) =>
 			action.scopedPreconditions && (readsFirst || action.identifiesByKey),
 	);
-	if (readers.length === 0 || removers.length === 0) return actions;
+	if (readers.length === 0 || removers.length === 0) return usable;
 	const score = (reader: GoapAction) =>
 		Math.max(...removers.map((r) => sharedWords(reader.name, r.name)));
 	const best = Math.max(...readers.map(score));
-	return actions.map((action) => {
+	return usable.map((action) => {
 		if (removers.includes(action)) {
 			return {
 				...action,

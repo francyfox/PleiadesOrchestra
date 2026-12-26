@@ -25,6 +25,7 @@ import {
 } from "../goap/goap.service.ts";
 import { APP_SENSOR_FACTS } from "../goap/goap.types.ts";
 import { finishPlanRun } from "../plan-runs/plan-runs.service.ts";
+import { ITEMS_FACT, itemsFact } from "../reply-items/reply-items.service.ts";
 import type { RunBinding } from "../run-binding/run-binding.ts";
 import { encodeNdjsonLine } from "../streaming/streaming.service.ts";
 import { hasQueuedTasks, progressOf } from "../tasks/tasks.service.ts";
@@ -474,5 +475,7 @@ export function sessionFacts(state: WorldState): WorldState {
 	for (const key of ALL_SESSION_FACTS) {
 		if (state[key] !== undefined) kept[key] = state[key];
 	}
+	const items = itemsFact(state);
+	if (items) kept[ITEMS_FACT] = items;
 	return kept;
 }

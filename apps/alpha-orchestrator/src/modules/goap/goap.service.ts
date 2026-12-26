@@ -21,6 +21,11 @@ import {
 	SCOPE_ALL,
 	toolErrorText,
 } from "@repo/core";
+import {
+	collectItems,
+	fillLabels,
+	itemsNote,
+} from "../reply-items/reply-items.service.ts";
 import { outcomeLines, readOutcomes } from "../tasks/tasks.service.ts";
 import { chunkText } from "../text/text.service.ts";
 import type { CustomerContext } from "../widget/widget.types.ts";
@@ -309,6 +314,10 @@ export function buildActions(
 				typeof state.channelId === "string"
 					? replyPrompt?.(state.channelId)
 					: undefined,
+			fill: (state) => {
+				const items = collectItems(state);
+				return items.length > 0 ? fillLabels(items) : undefined;
+			},
 			threadId: (state) => String(state.threadId ?? ""),
 			userId: (state) => String(state.userId ?? ""),
 			toEffects: (replyText, meta) => ({
@@ -435,16 +444,17 @@ export function replyChunks(
 	const note = taskNote(state);
 	const outcomes = readOutcomes(state);
 	const earlier = earlierLine(state);
+	const items = itemsNote(collectItems(state));
 	if (outcomes.length === 0) {
-		return note || earlier
+		return note || earlier || items
 			? [
-					`The visitor wrote: "${message}". ${earlier}${note ?? ""} ${answerLine(state)}`,
+					`The visitor wrote: "${message}". ${earlier}${[note, items].filter(Boolean).join(" ")} ${answerLine(state)}`,
 				]
 			: chunkText(message, maxChunkChars);
 	}
 	// The last task of several: the reply covers every task, the earlier ones from what they recorded.
 	return [
-		`The visitor wrote several requests in one message: "${message}". Done so far: ${outcomeLines(outcomes)}. ${note ? `The last request: ${note}` : ""} ${earlier}Answer with ONE short message about all the requests at once. Say honestly which ones were not done; invent nothing. ${answerLine(state)}`,
+		`The visitor wrote several requests in one message: "${message}". Done so far: ${outcomeLines(outcomes)}. ${note ? `The last request: ${note}` : ""} ${earlier}${items} Answer with ONE short message about all the requests at once. Say honestly which ones were not done; invent nothing. ${answerLine(state)}`,
 	];
 }
 
@@ -460,7 +470,11 @@ function earlierLine(state: WorldState): string {
 function taskNote(state: WorldState): string | undefined {
 	const task =
 		typeof state.messageIntent === "string" && state.messageIntent !== "chat";
-	if (state.inCart === true && typeof state.product === "string") {
+	if (
+		state.inCart === true &&
+		state.checkoutComplete !== true &&
+		typeof state.product === "string"
+	) {
 		const quantity = typeof state.quantity === "number" ? state.quantity : 1;
 		const found = readItems(state, FOUND_ITEMS);
 		const what =
@@ -509,7 +523,7 @@ function taskNote(state: WorldState): string | undefined {
 		return "This could not be done on the site: no step was run. Say so briefly and honestly, and claim nothing about what is on the site now (cart, orders): you have not seen it.";
 	}
 	if (answer) {
-		return `The site already answered the request: "${answer}". Retell the result to the visitor briefly (keep names and numbers from the site's answer as they are); do not say you cannot do it.`;
+		return `The site already answered the request: "${answer}". Retell the result to the visitor briefly; do not say you cannot do it.`;
 	}
 	return undefined;
 }

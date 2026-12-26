@@ -12,6 +12,7 @@
 	import DataTable from "#lib/components/data-table.svelte";
 	import { Badge } from "#lib/components/ui/badge/index.js";
 	import { useFormat } from "#lib/i18n/use-format.js";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 	import WebhookEnabled from "./webhook-enabled.svelte";
 	import WebhookRowActions from "./webhook-row-actions.svelte";
 
@@ -31,7 +32,7 @@
 	const content = useIntlayer("webhooks");
 	const format = useFormat();
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, Webhook>();
 	const table = createTable({
 		features,
@@ -49,6 +50,7 @@
 				cell: (ctx) => renderSnippet(urlCell, ctx.row.original),
 			}),
 			helper.accessor("events", {
+				enableSorting: false,
 				header: () => $content.columns.events.value,
 				cell: (ctx) => renderSnippet(eventsCell, ctx.row.original),
 			}),
@@ -108,4 +110,4 @@
 	{/if}
 {/snippet}
 
-<DataTable {table} emptyText={$content.empty.value} />
+<DataTable {table} emptyText={$content.empty.value} columnClass={(id) => (id === "url" ? "max-w-xs" : undefined)} />

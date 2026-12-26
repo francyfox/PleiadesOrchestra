@@ -99,7 +99,12 @@ export function bindEnumValues(
 ): NonNullable<GoapAction["bindToRequest"]> {
 	const parameters = enumParameters(tool.inputSchema);
 	return (state) => {
-		if (parameters.length === 0 || state.messageIntent !== intent) {
+		// A search's option is just a filter: taken as the argument, the search itself counted as done.
+		if (
+			parameters.length === 0 ||
+			intent === "search" ||
+			state.messageIntent !== intent
+		) {
 			return undefined;
 		}
 		const texts = messageTexts(state);

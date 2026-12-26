@@ -8,6 +8,7 @@
 	import type { UsageByModel } from "#lib/api-types.js";
 	import DataTable from "#lib/components/data-table.svelte";
 	import { useFormat } from "#lib/i18n/use-format.js";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 
 	let { rows }: { rows: UsageByModel[] } = $props();
 
@@ -15,7 +16,7 @@
 	const common = useIntlayer("common");
 	const format = useFormat();
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, UsageByModel>();
 	const columns = helper.columns([
 		helper.accessor("model", { header: () => $content.columns.model.value }),

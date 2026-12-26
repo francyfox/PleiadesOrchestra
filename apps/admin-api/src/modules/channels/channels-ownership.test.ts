@@ -11,6 +11,8 @@ const channel = (id: string, ownerId: string | null) => ({
 	catalogLanguage: "en",
 	intentSets: [],
 	severalTasks: false,
+	expiresAt: null,
+	spendLimits: [],
 	publishableKey: "pk",
 	disabledAt: null,
 	createdAt: 1,
@@ -198,7 +200,7 @@ describe("dashboard is scoped to the owner", () => {
 		const { t, calls, ann, staff, owners } = await users();
 		await t.call(`/api/dashboard?ownerId=${owners.bob}`, { cookie: ann });
 		const mine = calls.filter((c) => /\/(stats|usage)/.test(c.path));
-		expect(mine).toHaveLength(5);
+		expect(mine).toHaveLength(6);
 		for (const call of mine) {
 			expect(call.path).toContain(`ownerId=${owners.ann}`);
 			expect(call.path).not.toContain(owners.bob as string);

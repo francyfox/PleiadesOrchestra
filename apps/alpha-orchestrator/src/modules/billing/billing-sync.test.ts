@@ -83,14 +83,16 @@ describe("POST /v1/admin/billing/sync", () => {
 			},
 			1,
 		);
-		expect(directory.suspension(channel)?.reason).toBe("no_plan");
+		expect(directory.suspension({ ownerId: channel.ownerId })?.reason).toBe(
+			"no_plan",
+		);
 		const reused = { id: "cus_1", external_id: null };
 		const metadata = { account_id: "acc_1" };
 		await sync({
 			subscriptions: [],
 			orders: [orderData({ paid: true, customer: reused, metadata })],
 		});
-		expect(directory.suspension(channel)).toBeNull();
+		expect(directory.suspension({ ownerId: channel.ownerId })).toBeNull();
 	});
 
 	test("needs the admin key", async () => {

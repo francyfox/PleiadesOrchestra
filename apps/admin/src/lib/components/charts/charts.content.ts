@@ -3,6 +3,8 @@ import { type Dictionary, t } from "intlayer";
 const chartsContent = {
 	key: "charts",
 	content: {
+		less: t({ ru: "Меньше", en: "Less", kk: "Аз" }),
+		more: t({ ru: "Больше", en: "More", kk: "Көп" }),
 		inputTokens: t({
 			ru: "Входные токены",
 			en: "Input tokens",

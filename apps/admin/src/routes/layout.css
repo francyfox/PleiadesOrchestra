@@ -20,7 +20,7 @@
 	body {
 		/* `antialiased` was a body class in the Next.js layout. */
 		@apply bg-background text-foreground antialiased;
-		/* Glows + the autumn photo at --photo-opacity (packages/ui tokens). */
+		/* Glows, gold curls and the skyline (packages/ui tokens). */
 		background-image: var(--page-background);
 		background-size: cover;
 		background-position: center;

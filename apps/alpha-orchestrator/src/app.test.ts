@@ -796,7 +796,7 @@ describe("createApp — alpha-understand reads the message as it comes in", () =
 	}
 
 	/** alpha-understand answering with this English text; records what it was asked and with which context. */
-	function understanding(en: string, fail = false) {
+	function understanding(en: string, fail = false, intent?: string) {
 		const asked: { request: string; actionName?: string }[] = [];
 		const agent: FunctionCallAgent = {
 			async fillArguments(call) {
@@ -805,7 +805,10 @@ describe("createApp — alpha-understand reads the message as it comes in", () =
 					actionName: call.context?.actionName,
 				});
 				if (fail) throw new Error("model not loaded");
-				return { en, tasks: [] };
+				const tasks = intent
+					? [{ intent, text: en, items: [], attributes: [] }]
+					: [];
+				return { en, tasks };
 			},
 		};
 		return { asked, agent };
@@ -933,7 +936,7 @@ describe("createApp — alpha-understand reads the message as it comes in", () =
 				return {};
 			}),
 			threadActionsFor: () => [action],
-			understandAgent: understanding("a laptop, please").agent,
+			understandAgent: understanding("a laptop, please", false, "other").agent,
 		});
 
 		await readNdjson(await post(app, "ноутбук, пожалуйста"));

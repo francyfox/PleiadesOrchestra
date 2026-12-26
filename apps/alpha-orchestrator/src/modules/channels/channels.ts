@@ -27,7 +27,7 @@ export interface ChannelsDeps {
 /** Admin routes for channels. Auth is enforced by the app's `onRequest` guard. */
 export function channelsRoutes({ db, directory, now }: ChannelsDeps) {
 	return new Elysia({ prefix: "/v1/admin/channels", tags: ["Admin: channels"] })
-		.get("/", ({ query }) => listChannels(db, query), {
+		.get("/", ({ query }) => listChannels(db, query, now()), {
 			query: ChannelsQuery,
 			response: { 200: ChannelsPage },
 			detail: {
@@ -51,6 +51,8 @@ export function channelsRoutes({ db, directory, now }: ChannelsDeps) {
 							intentSets: body.intentSets,
 							severalTasks: body.severalTasks,
 							ownerId: body.ownerId,
+							expiresAt: body.expiresAt,
+							spendLimits: body.spendLimits,
 						},
 						now(),
 					);
@@ -94,7 +96,7 @@ export function channelsRoutes({ db, directory, now }: ChannelsDeps) {
 		.post(
 			"/:id/rotate-keys",
 			({ params, status }) => {
-				const rotated = rotateChannelKeys(db, params.id);
+				const rotated = rotateChannelKeys(db, params.id, now());
 				if (!rotated) return status(404, "Not found");
 				directory.invalidate();
 				return rotated;

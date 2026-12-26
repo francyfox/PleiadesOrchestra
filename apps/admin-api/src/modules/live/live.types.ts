@@ -26,16 +26,20 @@ export interface PageParams {
 	pageSize?: number;
 }
 
+export interface DayUsage {
+	day: string;
+	inputTokens: number;
+	outputTokens: number;
+	costUsd: number | null;
+}
+
 /** `GET /api/dashboard`. */
 export interface DashboardData {
 	stats: Stats;
 	finance?: Finance;
-	byDay: {
-		day: string;
-		inputTokens: number;
-		outputTokens: number;
-		costUsd: number | null;
-	}[];
+	byDay: DayUsage[];
+	/** A year of days, for the activity calendar. */
+	activity: DayUsage[];
 	topVisitors: UsageRow[];
 	byChannel: UsageRow[];
 	byModel: UsageRow[];

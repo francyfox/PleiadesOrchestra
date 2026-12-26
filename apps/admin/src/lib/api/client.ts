@@ -11,6 +11,8 @@ import { withConnectionReport } from "./report-connection";
 export function createApi(fetcher: typeof fetch = fetch) {
 	return treaty<App>(window.location.origin, {
 		fetcher: withConnectionReport(fetcher, reportConnection),
+		// Dates stay the strings the types promise, as they arrive over `/api/live`.
+		parseDate: false,
 	}).api;
 }
 

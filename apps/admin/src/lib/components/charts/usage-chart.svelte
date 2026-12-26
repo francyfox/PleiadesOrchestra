@@ -22,6 +22,21 @@
 		unit?: SpendUnit;
 	} = $props();
 
+	// "26.12" as a plain category: the chart turns an ISO date into a Date.
+	const data = $derived(
+		rows.map((row) => ({
+			...row,
+			label: `${row.day.slice(8)}.${row.day.slice(5, 7)}`,
+		})),
+	);
+	// Every n-th day, counted back from the newest: thirty dates don't fit side by side.
+	const ticks = $derived.by(() => {
+		const step = Math.ceil(data.length / 8);
+		return data
+			.filter((_, i) => (data.length - 1 - i) % step === 0)
+			.map((row) => row.label);
+	});
+
 	const content = useIntlayer("charts");
 	const format = useFormat();
 
@@ -44,9 +59,9 @@
 	<Chart.Container {config} class="h-64 w-full">
 		<BarChart
 			padding={{ top: 8, right: 12, bottom: 28, left: 56 }}
-			props={{ yAxis: { format: (value: number) => metric === "cost" ? $format.spend(unit).short(value) : $format.compact(value) } }}
-			data={rows}
-			x="day"
+			props={{ xAxis: { ticks }, yAxis: { format: (value: number) => metric === "cost" ? $format.spend(unit).short(value) : $format.compact(value) } }}
+			{data}
+			x="label"
 			seriesLayout="stack"
 			series={metric === "cost"
 				? [{ key: "costUsd", label: config.costUsd.label, color: config.costUsd.color }]

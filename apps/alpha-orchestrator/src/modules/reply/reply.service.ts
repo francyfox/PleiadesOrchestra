@@ -42,6 +42,7 @@ import {
 	scopeFacts,
 	TIME_ZONE_FACT,
 	TODAY_FACT,
+	toolsNamedBesideCart,
 	understandMessage,
 } from "@repo/core";
 import { intentFromMessageCues, SHOP_TAXONOMY } from "@repo/intent-presets";
@@ -431,6 +432,19 @@ export async function prepareNewMessage(
 		typeof state.userMessageEn === "string" ? state.userMessageEn : undefined;
 	const original = String(state.userMessage ?? "");
 	const taxonomy = deps.taxonomy?.(visitor.channelId) ?? SHOP_TAXONOMY;
+	// «Hello»: no task, so no intent to classify and no tools to go through.
+	// Words that say what to do (checkout, removal, buying) still decide on their own.
+	if (
+		understood?.tasks.length === 0 &&
+		(intentByCues(taxonomy, original, messageEn) ?? "chat") === "chat"
+	) {
+		reportIntent(
+			deps,
+			{ intent: "chat", source: "model" },
+			{ threadId, userId: visitor.id, planRunId, latencyMs: 0 },
+		);
+		return planIntent(state, actions, "chat", taxonomy, REPLY_GOAL);
+	}
 	// Several tasks in one message run one after another. shortcut: a channel
 	// that picks the site's own tools (no intent sets) is decomposed only when its switch
 	// forces it (the tasks then take the shop preset's intents); a tool-level queue is not built yet.
@@ -450,12 +464,21 @@ export async function prepareNewMessage(
 		);
 		if (several) return several;
 	}
-	if (deps.intentSets?.(visitor.channelId).length === 0) {
+	// A preset channel too, when the message names a tool its intents do not know
+	// («add … to favorites» is not a cart add).
+	const words = intentByCues(taxonomy, original, messageEn);
+	const beside =
+		words === undefined || words === "addToCart" || words === "removeFromCart"
+			? toolsNamedBesideCart(messageEn ?? original, siteTools(dynamicActions))
+			: [];
+	if (deps.intentSets?.(visitor.channelId).length === 0 || beside.length > 0) {
 		const byTool = await prepareByTool(
 			deps,
 			visitor,
 			{ threadId, planRunId, state, actions, dynamicActions },
 			{ original, english: messageEn },
+			// A removal is chosen among the named tools only: the cart is not on offer.
+			words === "removeFromCart" && beside.length > 0 ? beside : undefined,
 		);
 		if (byTool) return byTool;
 	}
@@ -531,6 +554,33 @@ export async function prepareNewMessage(
 			deps.onError?.(error);
 		}
 	}
+	// The intents narrow, they don't hide: a message they have no tool for
+	// («how much is delivery?») is offered the site's other tools.
+	const hasGoal = Object.keys(
+		goalForIntent(intent, REPLY_GOAL, actions, taxonomy),
+	).some((key) => !(key in REPLY_GOAL));
+	// Checkout and removal words stay with the intents; a channel without sets chose above.
+	const open =
+		deps.intentSets?.(visitor.channelId).length !== 0 &&
+		!needsTheWords(taxonomy).has(words ?? "");
+	if (open && (!hasGoal || intent === "readState")) {
+		// Cart and checkout changes only come from their intents.
+		const others = siteTools(dynamicActions).filter(
+			(tool) =>
+				tool.effects.inCart === undefined &&
+				tool.effects.checkoutComplete === undefined,
+		);
+		if (others.length > 0) {
+			const byTool = await prepareByTool(
+				deps,
+				visitor,
+				{ threadId, planRunId, state, actions, dynamicActions },
+				{ original, english: messageEn },
+				others,
+			);
+			if (byTool && byTool.state.messageIntent === "other") return byTool;
+		}
+	}
 	return planIntent(state, actions, intent, taxonomy, REPLY_GOAL);
 }
 
@@ -538,6 +588,22 @@ export async function prepareNewMessage(
 const intentByCues = (taxonomy: Taxonomy, original: string, english?: string) =>
 	intentFromMessageCues(taxonomy, original) ??
 	(english ? intentFromMessageCues(taxonomy, english) : undefined);
+
+/**
+ * For a step that needs a product: «now buy them» takes the one the last search
+ * found (searched for again, the tool may need its id). Nothing remembered either:
+ * the parsed «query» is the verb, drop it so no step searches for or adds it.
+ */
+function productFacts(state: WorldState): Partial<WorldState> | undefined {
+	const remembered = reuseLastProduct(state);
+	if (remembered || !namesNoProduct(state)) return remembered;
+	return {
+		[NO_PRODUCT_NAMED]: true,
+		query: undefined,
+		requestedItems: undefined,
+		requestParsed: true,
+	};
+}
 
 /**
  * The plan for one task of a known intent: the usual flow after classification.
@@ -550,27 +616,20 @@ function planIntent(
 	taxonomy: Taxonomy,
 	baseGoal: Partial<WorldState>,
 ): PreparedRun {
-	// «Now buy them» names nothing: the product the last search found is bought
-	// (searched for again: the add tool may need the id from that answer).
-	const remembered =
-		intent === "addToCart" ? reuseLastProduct(state) : undefined;
-	// A message that says one of a tool's own options («… Weeknight Beef Tacos»)
-	// asks for that tool: the value is its argument, the search is not needed.
-	// Nothing remembered either: the message is only a verb, and the parsed
-	// «query» is that verb. Drop it so no step searches for or adds it.
-	const unnamed =
-		intent === "addToCart" && !remembered && namesNoProduct(state)
-			? {
-					[NO_PRODUCT_NAMED]: true,
-					query: undefined,
-					requestedItems: undefined,
-					requestParsed: true,
-				}
-			: undefined;
+	// «Show … cheaper than 150» on a site with no filter tool is a search with filters.
+	if (
+		intent === "filter" &&
+		!actions.some((action) => action.effects.catalogFiltered)
+	) {
+		return planIntent(state, actions, "search", taxonomy, baseGoal);
+	}
 	const withIntent = {
 		...state,
-		...remembered,
-		...unnamed,
+		...(intent === "addToCart" ? productFacts(state) : undefined),
+		// «Check out» means what is in the cart already; only a named product is added first.
+		...(intent === "checkout" && namesNoProduct(state)
+			? { inCart: true }
+			: undefined),
 		messageIntent: intent,
 	};
 	const specialist = matchSpecialist(actions, withIntent);
@@ -743,6 +802,17 @@ const CONTEXT_MESSAGES = 2;
 /** Longest list of the site's actions handed to the reply model when it has to ask what the visitor means. */
 const CLARIFY_TOOLS = 12;
 
+/** Only the site's tools: the catalog also holds helper steps (`choose:<tool>.<parameter>`). */
+const siteTools = (actions: GoapAction[]) =>
+	actions
+		.filter((action) => action.effects[`toolResult:${action.name}`] === true)
+		.map((action) => ({
+			name: action.name,
+			description: action.description,
+			effects: action.effects,
+			options: action.options,
+		}));
+
 /**
  * A channel without intent sets: the message picks one of the site's own tools
  * and that tool's result is the goal; the tool's preconditions still come from
@@ -760,10 +830,11 @@ async function prepareByTool(
 		dynamicActions: GoapAction[];
 	},
 	message: { original: string; english?: string },
+	only?: ReturnType<typeof siteTools>,
 ): Promise<PreparedRun | undefined> {
 	const taxonomy = deps.taxonomy?.(visitor.channelId) ?? SHOP_TAXONOMY;
 	const words = intentByCues(taxonomy, message.original, message.english);
-	if (words && needsTheWords(taxonomy).has(words)) return undefined;
+	if (!only && words && needsTheWords(taxonomy).has(words)) return undefined;
 
 	// A message that buys one of a tool's own options («add the Gym Starter kit») asks for that
 	// tool; a tool binds only to the intent it was classified with, and buying is the one
@@ -787,15 +858,7 @@ async function prepareByTool(
 			actions: replyAfterTask(preferSpecialist(run.actions, state), goal),
 		};
 	}
-	// Only the site's tools: the catalog also holds helper steps (`choose:<tool>.<parameter>`).
-	const tools = run.dynamicActions
-		.filter((action) => action.effects[`toolResult:${action.name}`] === true)
-		.map((action) => ({
-			name: action.name,
-			description: action.description,
-			effects: action.effects,
-			options: action.options,
-		}));
+	const tools = only ?? siteTools(run.dynamicActions);
 	const startedAt = performance.now();
 	const text = message.english ?? message.original;
 	const {
@@ -803,7 +866,14 @@ async function prepareByTool(
 		tokens,
 	} = await collectTokens(async () => {
 		const choice = await chooseTool(
-			{ decisionAgent: deps.decisionAgent, tools, taxonomy, intent: words },
+			{
+				decisionAgent: deps.decisionAgent,
+				tools,
+				taxonomy,
+				intent: only ? undefined : words,
+				// Offered only what the intents have no tool for: names alone hide what each answers.
+				explain: only !== undefined,
+			},
 			text,
 		);
 		const chosen =
@@ -852,8 +922,15 @@ async function prepareByTool(
 	}
 	if (choice.kind === "tool") {
 		const goal = { ...REPLY_GOAL, [`toolResult:${choice.tool}`]: true };
+		const chosen = run.actions.find((action) => action.name === choice.tool);
 		return {
-			state: { ...run.state, messageIntent: "other" },
+			state: {
+				...run.state,
+				...(chosen?.preconditions.catalogSearched
+					? productFacts(run.state)
+					: undefined),
+				messageIntent: "other",
+			},
 			goal,
 			actions: replyAfterTask(run.actions, goal),
 		};

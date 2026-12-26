@@ -13,6 +13,7 @@
 	import IconButton from "#lib/components/icon-button.svelte";
 	import { Badge } from "#lib/components/ui/badge/index.js";
 	import { useFormat } from "#lib/i18n/use-format.js";
+	import { sortedFeatures } from "#lib/table-sorting.js";
 	import { levelBadgeClass, levelDotClass } from "../level-styles";
 	import AgentSettingsDialog from "./agent-settings-dialog.svelte";
 
@@ -24,7 +25,7 @@
 	let editing = $state<Agent | null>(null);
 	let dialogOpen = $state(false);
 
-	const features = tableFeatures({});
+	const features = tableFeatures(sortedFeatures);
 	const helper = createColumnHelper<typeof features, Agent>();
 	const table = createTable({
 		features,

@@ -67,6 +67,9 @@ const INGEST_SYSTEM_PROMPT =
 	"В 1-2 предложениях выпиши только факты и детали из этой части, которые пригодятся для финального ответа.\n" +
 	"Не отвечай пользователю и не задавай вопросов — только сжатый конспект.";
 
+/** A label or expression longer than this is shown as written. */
+const MAX_LABEL_CHARS = 100;
+
 /** The ledger keeps what was sent as JSON, system message first. */
 const promptOf = (system: string, messages: ModelMessage[]) =>
 	JSON.stringify([{ role: "system", content: system }, ...messages]);
@@ -285,9 +288,24 @@ export function createAgent(config: AgentConfig): Agent {
 					}),
 				);
 
+				const fill = message.fill;
+				// An unclosed «{…» waits for its end, so a label is never shown half-written.
+				let held = "";
 				for await (const delta of result.textStream) {
-					yield { type: "delta", text: delta };
+					if (!fill) {
+						yield { type: "delta", text: delta };
+						continue;
+					}
+					held += delta;
+					const open = held.lastIndexOf("{");
+					const cut =
+						open > held.lastIndexOf("}") && held.length - open < MAX_LABEL_CHARS
+							? open
+							: held.length;
+					if (cut > 0) yield { type: "delta", text: fill(held.slice(0, cut)) };
+					held = held.slice(cut);
 				}
+				if (fill && held) yield { type: "delta", text: fill(held) };
 
 				const [fullText, usage] = await Promise.all([
 					result.text,
@@ -318,7 +336,7 @@ export function createAgent(config: AgentConfig): Agent {
 									content: message.historyText ?? message.chunks.join(" "),
 								},
 							]),
-					{ role: "assistant", content: fullText },
+					{ role: "assistant", content: fill ? fill(fullText) : fullText },
 				]);
 
 				yield {

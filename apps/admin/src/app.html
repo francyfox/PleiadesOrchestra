@@ -5,6 +5,12 @@
 		<meta name="viewport" content="width=device-width, initial-scale=1" />
 		<meta name="text-scale" content="scale" />
 		<link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+		<!-- A link to the panel shared in a chat: the docs site's share card. -->
+		<meta property="og:type" content="website" />
+		<meta property="og:title" content="Pleiades panel" />
+		<meta property="og:description" content="Admin panel of PleiadesOrchestra." />
+		<meta property="og:image" content="https://pleiades.shalotts.site/og.jpg" />
+		<meta name="twitter:card" content="summary_large_image" />
 		<!-- Boot splash: the SPA is blank until its JS and the session request are in; the root layout removes #boot. -->
 		<!-- Same rule as mode-watcher (key mode-watcher-mode, default system), so the splash matches the chosen theme; ModeWatcher takes over once the app mounts. -->
 		<script>
@@ -16,7 +22,7 @@
 		<style>
 			/* The admin's page background (--page-background in packages/ui/src/tokens.css, photo left out): the CSS bundle is not in yet, so the values are copied here; keep them in step. */
 			#boot {
-				--bg: oklch(0.95 0 0); --primary: oklch(0.6 0.1467 290); --secondary: oklch(0.8835 0.0486 161.6932);
+				--bg: #f2f1f9; --primary: #2f47a8; --secondary: #7b5cc4;
 				position: fixed; inset: 0; display: grid; place-items: center; z-index: 9999;
 				transition: opacity 0.4s ease;
 				background:
@@ -25,16 +31,14 @@
 					var(--bg);
 			}
 			#boot.done { opacity: 0; pointer-events: none; }
-			#boot img { width: 72px; height: auto; animation: boot-pulse 1.4s ease-in-out infinite; }
-			.dark #boot img { filter: drop-shadow(0 0 6px rgb(255 255 255 / 0.45)); }
-			@keyframes boot-pulse { 50% { opacity: 0.35; transform: scale(0.94); } }
-			.dark #boot { --bg: oklch(0.2828 0.0232 78.3195); --primary: oklch(0.9754 0.0101 23.7027); --secondary: oklch(0.8359 0.1432 89.1327); }
-			@media (prefers-reduced-motion: reduce) { #boot { transition: none; } #boot img { animation: none; } }
+			#boot img { width: 120px; height: 120px; }
+			.dark #boot { --bg: #10112b; --primary: #8fc2ff; --secondary: #b79cff; }
+			@media (prefers-reduced-motion: reduce) { #boot { transition: none; } }
 		</style>
 		%sveltekit.head%
 	</head>
 	<body data-sveltekit-preload-data="hover">
-		<div id="boot" role="status" aria-label="Loading"><img src="/logo.svg" alt="" /></div>
+		<div id="boot" role="status" aria-label="Loading"><img src="/boot.svg" alt="" /></div>
 		<div style="display: contents">%sveltekit.body%</div>
 	</body>
 </html>
