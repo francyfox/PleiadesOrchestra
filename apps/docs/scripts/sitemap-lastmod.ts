@@ -1,12 +1,26 @@
-// Fills <lastmod> in the built sitemap.xml from the git history of each page's source file.
-// SveltePress regenerates static/sitemap.xml on every build and has no lastmod support, so this
-// runs after `vite build` and edits build/sitemap.xml. Needs full git history (CI: fetch-depth 0);
-// without it the sitemap is left as is.
+// Post-processes build/sitemap.xml, which SveltePress regenerates on every build: drops the
+// folder redirect stubs (in a static build `redirect()` is a meta refresh page, which search
+// engines must not be given as a page) and fills <lastmod> from the git history of each page's
+// source file. The dates need full git history (CI: fetch-depth 0) and are skipped without it.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 
 const ROOT = join(import.meta.dir, "..");
 const SITEMAP = join(ROOT, process.argv[2] ?? "build/sitemap.xml");
+
+const isRedirectStub = (loc: string): boolean => {
+	const page = join(SITEMAP, "..", new URL(loc).pathname, "index.html");
+	return (
+		existsSync(page) &&
+		readFileSync(page, "utf8").includes('http-equiv="refresh"')
+	);
+};
+
+const pages = readFileSync(SITEMAP, "utf8").replace(
+	/\s*<url>\s*<loc>([^<]+)<\/loc>[\s\S]*?<\/url>/g,
+	(url, loc: string) => (isRedirectStub(loc) ? "" : url),
+);
+writeFileSync(SITEMAP, pages);
 
 const gitDate = (file: string): string | undefined => {
 	const out = Bun.spawnSync(["git", "log", "-1", "--format=%cs", "--", file], {
@@ -53,9 +67,8 @@ if (shallow !== "false") {
 	process.exit(0);
 }
 
-const xml = readFileSync(SITEMAP, "utf8");
 const dates = new Map<string, string>();
-const out = xml.replace(
+const out = pages.replace(
 	/<loc>([^<]+)<\/loc>(\s*<lastmod>[^<]*<\/lastmod>)?/g,
 	(_whole, loc: string) => {
 		const file = sources(new URL(loc).pathname).find((f) =>
